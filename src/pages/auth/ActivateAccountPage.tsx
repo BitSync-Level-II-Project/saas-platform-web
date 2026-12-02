@@ -6,10 +6,11 @@ import { useAuth } from '../../context/AuthContext';
 export const ActivateAccountPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { activateAccount, login } = useAuth();
+  const { activateAccount } = useAuth();
 
   const workspaceCode = searchParams.get('ws') || '';
   const email = searchParams.get('email') || '';
+  const activationToken = searchParams.get('token') || undefined;
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -39,7 +40,7 @@ export const ActivateAccountPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      const res = activateAccount(workspaceCode, email, password);
+      const res = await activateAccount(workspaceCode, email, password, activationToken);
       if (!res.success) {
         setError(res.error || 'Failed to activate account.');
         setIsSubmitting(false);
@@ -48,22 +49,13 @@ export const ActivateAccountPage: React.FC = () => {
 
       setIsSuccess(true);
 
-      // Auto sign-in and redirect to appropriate portal
-      setTimeout(async () => {
-        let destinationRole = res.role || 'MANAGER';
-        try {
-          const loginRes = await login(workspaceCode, email, password);
-          if (loginRes.role) destinationRole = loginRes.role as any;
-        } catch {
-          // already authenticated by activateAccount
-        }
-
-        if (destinationRole === 'COMPANY_ADMIN') {
-          navigate('/admin');
+      setTimeout(() => {
+        if (res.role === 'COMPANY_ADMIN') {
+          navigate('/admin/overview');
         } else {
           navigate('/manager');
         }
-      }, 1000);
+      }, 900);
     } catch {
       setError('An unexpected error occurred during activation.');
       setIsSubmitting(false);
@@ -87,11 +79,15 @@ export const ActivateAccountPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Workspace Info Card */}
         <div className="mb-6 p-4 bg-slate-50 border border-slate-200/80 rounded-xl space-y-1.5 text-xs text-slate-600">
           <div className="flex items-center gap-2 font-medium text-slate-800">
             <Building2 className="w-4 h-4 text-[#5542f6]" />
-            <span>Workspace: <span className="font-mono font-semibold uppercase">{workspaceCode || 'NOVA-7K3P'}</span></span>
+            <span>
+              Workspace:{' '}
+              <span className="font-mono font-semibold uppercase">
+                {workspaceCode || 'Not specified'}
+              </span>
+            </span>
           </div>
           <p className="text-slate-500">
             Invited account: <strong className="text-slate-700">{email || 'Not specified'}</strong>
@@ -110,11 +106,9 @@ export const ActivateAccountPage: React.FC = () => {
             <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h2 className="text-base font-bold text-slate-900">
-              Account Activated!
-            </h2>
+            <h2 className="text-base font-bold text-slate-900">Account Activated!</h2>
             <p className="text-xs text-slate-500">
-              Signing you into your Manager portal now...
+              Signing you into your workspace now...
             </p>
           </div>
         ) : (
@@ -167,10 +161,7 @@ export const ActivateAccountPage: React.FC = () => {
         )}
 
         <div className="mt-6 text-center">
-          <Link
-            to="/login"
-            className="text-xs font-medium text-[#5542f6] hover:underline"
-          >
+          <Link to="/login" className="text-xs font-medium text-[#5542f6] hover:underline">
             Already activated? Return to Sign In
           </Link>
         </div>

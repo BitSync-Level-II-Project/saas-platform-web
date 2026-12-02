@@ -4,8 +4,21 @@ export type UserRole = 'COMPANY_ADMIN' | 'MANAGER' | 'SUPERVISOR' | 'WORKER';
 
 export type UserStatus = 'Active' | 'Pending' | 'Deactivated';
 
+export type ViewDensity = 'comfortable' | 'compact';
+
+export interface UserViewConfig {
+  allowedModules: string[];
+  defaultLanding: string;
+  density: ViewDensity;
+  showKpiCards: boolean;
+  showAlertBanner: boolean;
+  warehouseAccess: string[];
+  customWelcomeNote?: string;
+}
+
 export interface User {
   id: string;
+  organizationId?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -13,7 +26,9 @@ export interface User {
   scope?: string;
   avatarInitials?: string;
   workspaceCode?: string;
-  password?: string;
+  viewConfig?: UserViewConfig;
+  lastLoginAt?: string | null;
+  createdAt?: string;
 }
 
 export interface Organization {
@@ -22,6 +37,7 @@ export interface Organization {
   workspaceCode: string;
   contactEmail: string;
   phoneNumber: string;
+  createdAt?: string;
 }
 
 export interface ActivityLog {
@@ -30,4 +46,14 @@ export interface ActivityLog {
   memberRole: string;
   activity: string;
   when: string;
+}
+
+export interface AccountAlert {
+  id: string;
+  title: string;
+  description: string;
+  severity: 'high' | 'medium' | 'low';
+  timestamp: string;
+  status: 'Open' | 'Resolved';
+  resolvedAt?: string | null;
 }

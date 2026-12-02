@@ -45,13 +45,11 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await login(workspaceCode, email, password);
       if (res.success) {
-        // Automatically route to the relevant overview according to detected role
+        // Automatically route to the relevant portal according to backend-verified role
         if (res.role === 'COMPANY_ADMIN') {
           navigate('/admin/overview');
-        } else if (res.role === 'MANAGER') {
-          navigate('/manager');
         } else {
-          navigate('/admin/overview');
+          navigate('/manager');
         }
       } else {
         setError(res.error || 'Invalid credentials or workspace code.');
@@ -114,7 +112,7 @@ export const LoginPage: React.FC = () => {
               }}
               value={workspaceCode}
               onChange={(e) => setWorkspaceCode(e.target.value)}
-              placeholder="e.g. NOVA-7K3P"
+              placeholder="Enter workspace code"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6] transition-all bg-white text-slate-900 font-mono uppercase"
               required
             />

@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterOrgPage } from './pages/auth/RegisterOrgPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ActivateAccountPage } from './pages/auth/ActivateAccountPage';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { OverviewPage } from './pages/admin/OverviewPage';
@@ -21,13 +22,14 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register-org" element={<RegisterOrgPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/activate-account" element={<ActivateAccountPage />} />
 
           {/* Company Admin Viewpoint (M1 Protected) */}
           <Route
             path="/admin"
             element={
-              <ProtectedRoute allowedRole="COMPANY_ADMIN">
+              <ProtectedRoute allowedRoles={['COMPANY_ADMIN']}>
                 <AdminLayout />
               </ProtectedRoute>
             }
@@ -40,11 +42,11 @@ function App() {
             <Route path="*" element={<Navigate to="/admin/overview" replace />} />
           </Route>
 
-          {/* Manager Viewpoint (M2 Warehouses, M3 Templates, M4 Tasks, M5 Alerts) */}
+          {/* Operations Portal (Backend-customized per-user view for Managers, Supervisors, Workers) */}
           <Route
             path="/manager/*"
             element={
-              <ProtectedRoute allowedRole="MANAGER">
+              <ProtectedRoute allowedRoles={['MANAGER', 'SUPERVISOR', 'WORKER']}>
                 <ManagerPortal />
               </ProtectedRoute>
             }

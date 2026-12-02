@@ -9,6 +9,9 @@ interface ActivationModalProps {
   email: string;
   workspaceCode: string;
   activationUrl: string;
+  alreadyDispatched?: boolean;
+  initialEmailSent?: boolean;
+  initialEmailMessage?: string;
   onInstantActivate?: () => void;
 }
 
@@ -19,6 +22,9 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
   email,
   workspaceCode,
   activationUrl,
+  alreadyDispatched = false,
+  initialEmailSent,
+  initialEmailMessage,
   onInstantActivate,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -28,12 +34,22 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
     message: string;
   }>({ status: 'idle', message: '' });
 
-  // Automatically dispatch real email when modal opens
+  // Automatically reflect backend dispatch status or dispatch if not yet sent
   useEffect(() => {
-    if (isOpen && email && activationUrl) {
-      handleSendEmail();
+    if (!isOpen || !email || !activationUrl) return;
+    if (alreadyDispatched) {
+      setEmailStatus({
+        status: initialEmailSent ? 'sent' : 'error',
+        message:
+          initialEmailMessage ||
+          (initialEmailSent
+            ? `Activation email dispatched successfully to ${email}!`
+            : 'Activation link created in database. You can copy or send it below.'),
+      });
+      return;
     }
-  }, [isOpen, email, activationUrl]);
+    void handleSendEmail();
+  }, [isOpen, email, activationUrl, alreadyDispatched, initialEmailSent, initialEmailMessage]);
 
   if (!isOpen) return null;
 

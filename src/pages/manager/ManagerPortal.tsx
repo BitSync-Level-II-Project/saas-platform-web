@@ -8,13 +8,14 @@ import {
   History,
   House,
   LogOut,
+  Sliders,
   UsersRound,
   Warehouse as WarehouseIcon,
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { sendActivationEmail } from "../../services/emailService";
+import { ViewConfigModal } from "../../components/auth/ViewConfigModal";
 import "../../App.css";
 import "../../TaskModule.css";
 import siteTraceLogo from "../../assets/SiteTrace-logo.svg";
@@ -41,7 +42,6 @@ import { CreateTaskPage } from "../../components/CreateTaskPage";
 import { TaskDetailsPage } from "../../components/TaskDetailsPage";
 import { initialTasks } from "../../components/taskTypes";
 import type { NewTask, Task } from "../../components/taskTypes";
-import { initialSupervisors } from "../../components/supervisorTypes";
 import type { NewSupervisor, Supervisor } from "../../components/supervisorTypes";
 import { initialSubmissions } from "../../components/submissionTypes";
 import type { Submission } from "../../components/submissionTypes";
@@ -104,12 +104,49 @@ const queryClient = new QueryClient({
 
 function ManagerShell() {
   const navigate = useNavigate();
-  const { user, organization, logout } = useAuth();
+  const {
+    user,
+    organization,
+    supervisors: dbSupervisors,
+    alerts: accountAlerts,
+    addMember,
+    resendActivation,
+    updateMyViewConfig,
+    logout,
+  } = useAuth();
 
-  const [page, setPage] = useState<Page>("overview");
+  const allowedModules = user?.viewConfig?.allowedModules?.length
+    ? user.viewConfig.allowedModules
+    : Object.values(PAGE_OF);
+
+  const initialLanding = (
+    user?.viewConfig?.defaultLanding && allowedModules.includes(user.viewConfig.defaultLanding)
+      ? user.viewConfig.defaultLanding
+      : allowedModules[0] || "overview"
+  ) as Page;
+
+  const [page, setPage] = useState<Page>(initialLanding);
   const [taskId, setTaskId] = useState<string | null>(null);
   const [isTemplateEditing, setIsTemplateEditing] = useState(false);
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+  const [isCustomizeViewOpen, setIsCustomizeViewOpen] = useState(false);
+
+  // Keep active page synchronized with backend-authorized modules
+  useEffect(() => {
+    const corePages: Page[] = [
+      "overview",
+      "supervisors",
+      "warehouses",
+      "templates",
+      "tasks",
+      "collected",
+      "alerts",
+      "audit",
+    ];
+    if (corePages.includes(page) && !allowedModules.includes(page)) {
+      setPage(initialLanding);
+    }
+  }, [allowedModules, initialLanding, page]);
 
   // Alerts, Rules, Notifications & Audit Log navigation state
   const sessionUser = useSessionUser();
@@ -215,10 +252,15 @@ function ManagerShell() {
     return saved ? JSON.parse(saved) : initialTasks;
   });
 
-  const [supervisors, setSupervisors] = useState<Supervisor[]>(() => {
-    const saved = localStorage.getItem("app_supervisors");
-    return saved ? JSON.parse(saved) : initialSupervisors;
-  });
+  // Real Supervisors synced from Supabase `users` table (role = SUPERVISOR)
+  const supervisors: Supervisor[] = dbSupervisors.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    warehouse: (u.scope || "Unassigned").replace(/\s+warehouse$/i, ""),
+    status: u.status === "Active" ? "Active" : "Pending",
+    activationSent: u.status === "Pending",
+  }));
 
   const [submissions, setSubmissions] = useState<Submission[]>(() => {
     const saved = localStorage.getItem("app_submissions");
@@ -230,10 +272,6 @@ function ManagerShell() {
   useEffect(() => {
     localStorage.setItem("app_tasks", JSON.stringify(tasks));
   }, [tasks]);
-
-  useEffect(() => {
-    localStorage.setItem("app_supervisors", JSON.stringify(supervisors));
-  }, [supervisors]);
 
   useEffect(() => {
     localStorage.setItem("app_submissions", JSON.stringify(submissions));
@@ -265,34 +303,22 @@ function ManagerShell() {
     setPage("tasks");
   };
 
-  const registerSupervisor = (data: NewSupervisor) => {
-    const s: Supervisor = {
-      ...data,
-      id: `s${Date.now()}`,
-      status: "Pending",
-      activationSent: false,
-    };
-    setSupervisors((prev) => [...prev, s]);
+  const registerSupervisor = async (data: NewSupervisor) => {
+    const res = await addMember({
+      name: data.name,
+      email: data.email,
+      role: "SUPERVISOR",
+      scope: `${data.warehouse} warehouse`,
+    });
+    if (!res.success) {
+      alert(res.error || "Failed to register supervisor in database.");
+    }
   };
 
   const sendActivation = async (id: string) => {
-    const supervisor = supervisors.find((s) => s.id === id);
-    setSupervisors((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, activationSent: true } : s))
-    );
-    if (supervisor) {
-      try {
-        const ws = organization?.workspaceCode || "NOVA-7K3P";
-        const origin = window.location.origin || "http://localhost:5173";
-        await sendActivationEmail({
-          toEmail: supervisor.email,
-          managerName: supervisor.name,
-          workspaceCode: ws,
-          activationUrl: `${origin}/activate-account?ws=${encodeURIComponent(ws)}&email=${encodeURIComponent(supervisor.email)}`,
-        });
-      } catch (err) {
-        console.warn("Real email dispatch fallback:", err);
-      }
+    const res = await resendActivation(id);
+    if (!res.success && res.error) {
+      alert(res.error);
     }
   };
 
@@ -385,6 +411,18 @@ function ManagerShell() {
     navigate("/login");
   };
 
+  const roleLabel =
+    user?.role === "SUPERVISOR"
+      ? "Supervisor"
+      : user?.role === "WORKER"
+        ? "Field Worker"
+        : "Manager";
+
+  const showAlertBanner = user?.viewConfig?.showAlertBanner !== false;
+  const showKpiCards = user?.viewConfig?.showKpiCards !== false;
+  const isCompact = user?.viewConfig?.density === "compact";
+  const openAccountAlerts = accountAlerts.filter((a) => a.status === "Open").length;
+
   return (
     <ReviewContext.Provider
       value={{
@@ -400,17 +438,20 @@ function ManagerShell() {
           </div>
 
           <div className="organization-card">
-            <strong>{organization?.name || "Nova Industries"}</strong>
-            <small>Manager</small>
+            <strong>{organization?.name || "Workspace"}</strong>
+            <small>{roleLabel}</small>
           </div>
 
-          <nav className="sidebar-nav" aria-label="Manager navigation">
+          <nav className="sidebar-nav" aria-label="Operations navigation">
             {menuItems.map((item) => {
+              const target = PAGE_OF[item.label];
+              if (target && !allowedModules.includes(target)) {
+                return null;
+              }
               if (item.label === "Audit log" && !canViewAudit(sessionUser.role)) {
                 return null;
               }
 
-              const target = PAGE_OF[item.label];
               const Icon = item.icon;
               const isActive =
                 item.label === "Alerts"
@@ -456,11 +497,11 @@ function ManagerShell() {
           <div className="sidebar-footer">
             <div className="profile">
               <span className="avatar avatar--small">
-                {user?.avatarInitials || "MG"}
+                {user?.avatarInitials || "ST"}
               </span>
               <div>
-                <strong>{user?.name || "Manager"}</strong>
-                <small>{user?.role === "MANAGER" ? "Manager" : "Team Member"}</small>
+                <strong>{user?.name || roleLabel}</strong>
+                <small>{roleLabel}</small>
               </div>
             </div>
 
@@ -480,11 +521,20 @@ function ManagerShell() {
         <div className="page-area">
           <header className="topbar">
             <div className="breadcrumb">
-              <strong>{organization?.name || "Nova Industries"}</strong>
-              <span>/ Manager</span>
+              <strong>{organization?.name || "Workspace"}</strong>
+              <span>/ {roleLabel}</span>
             </div>
 
             <div className="topbar-actions">
+              <button
+                type="button"
+                className="al-link-btn cursor-pointer"
+                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                onClick={() => setIsCustomizeViewOpen(true)}
+              >
+                <Sliders size={14} />
+                <span>Customize view</span>
+              </button>
               <button
                 type="button"
                 className="al-link-btn cursor-pointer"
@@ -495,14 +545,14 @@ function ManagerShell() {
               </button>
               <NotificationBell nav={alertsNav} />
               <span className="avatar">
-                {user?.avatarInitials || "DW"}
+                {user?.avatarInitials || "ST"}
               </span>
             </div>
           </header>
 
-          <AlertBanner nav={alertsNav} />
+          {showAlertBanner && <AlertBanner nav={alertsNav} />}
 
-          <main className="content">
+          <main className="content" style={isCompact ? { padding: "18px 20px" } : undefined}>
             {/* TAB 1: TEMPLATES (Damith's Encapsulated Module) */}
             {page === "templates" && (
               <TemplatesModule onEditingChange={setIsTemplateEditing} />
@@ -618,8 +668,18 @@ function ManagerShell() {
               <div className="m4">
                 {page === "overview" && (
                   <OverviewPage
+                    warehouses={warehouses}
+                    supervisorsCount={supervisors.length}
+                    tasksCount={tasks.length}
+                    openAlertsCount={openAccountAlerts}
+                    showKpiCards={showKpiCards}
+                    customWelcomeNote={user?.viewConfig?.customWelcomeNote}
                     onViewAlert={() => alertsNav.openAlerts()}
-                    onNavigateWarehouses={() => setPage("warehouses")}
+                    onNavigateWarehouses={() => {
+                      if (allowedModules.includes("warehouses")) {
+                        setPage("warehouses");
+                      }
+                    }}
                   />
                 )}
                 {page === "supervisors" && (
@@ -726,19 +786,19 @@ function ManagerShell() {
             <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2 mb-6">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#ede9fe] text-[#5542f6] flex items-center justify-center font-bold text-sm border border-purple-200">
-                  {user?.avatarInitials || "DW"}
+                  {user?.avatarInitials || "ST"}
                 </div>
                 <div>
                   <span className="font-semibold text-slate-900 text-sm block">
-                    {user?.name || "Dinesh Wijesinghe"}
+                    {user?.name || roleLabel}
                   </span>
                   <span className="text-xs text-slate-500">
-                    Manager · {organization?.name || "Nova Industries"}
+                    {roleLabel} · {organization?.name || "Workspace"}
                   </span>
                 </div>
               </div>
               <div className="pt-2 border-t border-slate-200/60 text-[11px] text-slate-500 font-mono">
-                Workspace: <span className="font-semibold text-slate-700">{organization?.workspaceCode || "NOVA-7K3P"}</span>
+                Workspace: <span className="font-semibold text-slate-700">{organization?.workspaceCode || "—"}</span>
               </div>
             </div>
 
@@ -761,6 +821,14 @@ function ManagerShell() {
           </div>
         </div>
       )}
+      {/* Personal Workspace View Customization Modal */}
+      <ViewConfigModal
+        isOpen={isCustomizeViewOpen}
+        onClose={() => setIsCustomizeViewOpen(false)}
+        targetUser={user}
+        mode="self"
+        onSave={({ viewConfig }) => updateMyViewConfig(viewConfig)}
+      />
     </ReviewContext.Provider>
   );
 }

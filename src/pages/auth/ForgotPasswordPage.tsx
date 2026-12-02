@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, MailCheck, AlertCircle, KeyRound } from 'lucide-react';
+import { ArrowLeft, MailCheck, AlertCircle, KeyRound, ExternalLink } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const ForgotPasswordPage: React.FC = () => {
   const { requestPasswordReset } = useAuth();
 
-  const [workspaceCode, setWorkspaceCode] = useState('NOVA-7K3P');
+  const [workspaceCode, setWorkspaceCode] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [resetUrl, setResetUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -22,10 +23,11 @@ export const ForgotPasswordPage: React.FC = () => {
     }
 
     setIsLoading(true);
-    const res = requestPasswordReset(workspaceCode, email);
+    const res = await requestPasswordReset(workspaceCode, email);
     setIsLoading(false);
 
     if (res.success) {
+      setResetUrl(res.resetUrl ?? null);
       setIsSubmitted(true);
     } else {
       setError(res.error || 'Account could not be located in this workspace.');
@@ -72,7 +74,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. NOVA-7K3P"
+                  placeholder="Enter your workspace code"
                   value={workspaceCode}
                   onChange={(e) => setWorkspaceCode(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6] font-mono uppercase"
@@ -114,8 +116,19 @@ export const ForgotPasswordPage: React.FC = () => {
             </h2>
 
             <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-              We have sent password reset instructions to <strong className="text-slate-700">{email}</strong>. Please check your inbox and spam folder.
+              We have sent password reset instructions to{' '}
+              <strong className="text-slate-700">{email}</strong>. Please check your inbox and spam folder.
             </p>
+
+            {resetUrl && (
+              <a
+                href={resetUrl}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#5542f6] hover:underline"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Open reset link directly
+              </a>
+            )}
 
             <div className="pt-4">
               <Link

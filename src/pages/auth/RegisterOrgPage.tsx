@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Building2, ArrowLeft, CheckCircle2, Copy, Check } from 'lucide-react';
+import { Building2, ArrowLeft, CheckCircle2, Copy, Check, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const RegisterOrgPage: React.FC = () => {
@@ -12,22 +12,36 @@ export const RegisterOrgPage: React.FC = () => {
   const [adminEmail, setAdminEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [createdCode, setCreatedCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    if (password.trim().length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
 
-    const { workspaceCode } = registerOrganization({
+    setIsSubmitting(true);
+    const res = await registerOrganization({
       name: orgName.trim(),
       adminName: adminName.trim(),
       email: adminEmail.trim(),
       phone: phone.trim(),
       password: password.trim(),
     });
+    setIsSubmitting(false);
 
-    setCreatedCode(workspaceCode);
+    if (!res.success || !res.workspaceCode) {
+      setError(res.error || 'Failed to create organization.');
+      return;
+    }
+
+    setCreatedCode(res.workspaceCode);
   };
 
   const handleCopyCode = () => {
@@ -63,6 +77,13 @@ export const RegisterOrgPage: React.FC = () => {
                 </p>
               </div>
             </div>
+
+            {error && (
+              <div className="mt-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2.5 text-xs text-red-700">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
             <form onSubmit={handleRegister} autoComplete="off" className="space-y-4 mt-6">
               <div>
@@ -148,9 +169,10 @@ export const RegisterOrgPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full bg-[#5542f6] hover:bg-[#4834e0] text-white font-medium py-3 rounded-xl text-sm shadow-xs transition-colors cursor-pointer mt-4"
+                disabled={isSubmitting}
+                className="w-full bg-[#5542f6] hover:bg-[#4834e0] text-white font-medium py-3 rounded-xl text-sm shadow-xs transition-colors cursor-pointer mt-4 disabled:opacity-50"
               >
-                Create Organization & Workspace
+                {isSubmitting ? 'Creating workspace in database...' : 'Create Organization & Workspace'}
               </button>
             </form>
           </div>

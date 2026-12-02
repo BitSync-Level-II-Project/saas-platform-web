@@ -23,11 +23,9 @@ export const OrganizationPage: React.FC = () => {
     transferOwnership,
   } = useAuth();
 
-  const [orgName, setOrgName] = useState(organization?.name || 'Nova Industries');
-  const [contactEmail, setContactEmail] = useState(
-    organization?.contactEmail || 'admin@nova.example'
-  );
-  const [phone, setPhone] = useState(organization?.phoneNumber || '+94 11 234 5678');
+  const [orgName, setOrgName] = useState(organization?.name || '');
+  const [contactEmail, setContactEmail] = useState(organization?.contactEmail || '');
+  const [phone, setPhone] = useState(organization?.phoneNumber || '');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Modals state
@@ -36,8 +34,8 @@ export const OrganizationPage: React.FC = () => {
 
   // Edit Profile Form
   const currentAdminUser = primaryAdmin || user;
-  const [editName, setEditName] = useState(currentAdminUser?.name || 'Nova Admin');
-  const [editEmail, setEditEmail] = useState(currentAdminUser?.email || 'admin@nova.example');
+  const [editName, setEditName] = useState(currentAdminUser?.name || '');
+  const [editEmail, setEditEmail] = useState(currentAdminUser?.email || '');
   const [editPassword, setEditPassword] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -92,21 +90,25 @@ export const OrganizationPage: React.FC = () => {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const handleSaveOrg = (e: React.FormEvent) => {
+  const handleSaveOrg = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateOrganization({
+    const res = await updateOrganization({
       name: orgName.trim(),
       contactEmail: contactEmail.trim(),
       phoneNumber: phone.trim(),
     });
-    showToast('Organization details updated successfully!');
+    if (res.success) {
+      showToast('Organization details saved to database!');
+    } else {
+      showToast(res.error || 'Failed to update organization.');
+    }
   };
 
-  const handleUpdateProfile = (e: React.FormEvent) => {
+  const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setEditError(null);
 
-    const res = updateAdminProfile({
+    const res = await updateAdminProfile({
       name: editName.trim(),
       email: editEmail.trim(),
       password: editPassword.trim() || undefined,
@@ -119,10 +121,10 @@ export const OrganizationPage: React.FC = () => {
 
     setEditPassword('');
     setIsEditProfileOpen(false);
-    showToast('Administrator profile updated successfully!');
+    showToast('Administrator profile updated in database!');
   };
 
-  const handleExecuteTransfer = (e: React.FormEvent) => {
+  const handleExecuteTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     setTransferError(null);
 
@@ -137,7 +139,7 @@ export const OrganizationPage: React.FC = () => {
         return;
       }
 
-      const res = transferOwnership({
+      const res = await transferOwnership({
         type: 'existing',
         userId: selectedManagerId,
       });
@@ -158,7 +160,7 @@ export const OrganizationPage: React.FC = () => {
         return;
       }
 
-      const res = transferOwnership({
+      const res = await transferOwnership({
         type: 'new',
         name: newAdminName.trim(),
         email: newAdminEmail.trim(),
@@ -180,7 +182,7 @@ export const OrganizationPage: React.FC = () => {
           isOpen: true,
           name: res.newAdminName || 'New Admin',
           email: res.newAdminEmail || '',
-          workspaceCode: organization?.workspaceCode || 'NOVA-7K3P',
+          workspaceCode: organization?.workspaceCode || '',
           activationUrl: res.activationUrl,
         });
       }
@@ -247,12 +249,12 @@ export const OrganizationPage: React.FC = () => {
         <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6 items-center">
           <div className="flex items-center gap-3 sm:col-span-2">
             <div className="w-12 h-12 rounded-full bg-[#ede9fe] text-[#5542f6] flex items-center justify-center font-bold text-sm border border-purple-200 shrink-0">
-              {currentAdminUser?.avatarInitials || 'NP'}
+              {currentAdminUser?.avatarInitials || 'AD'}
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-900 text-sm">
-                  {currentAdminUser?.name || 'Nova Admin'}
+                  {currentAdminUser?.name || 'Administrator'}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[#ede9fe] text-[#5542f6] tracking-wide">
                   <Shield className="w-3 h-3" />
@@ -260,7 +262,7 @@ export const OrganizationPage: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                {currentAdminUser?.email || organization?.contactEmail || 'admin@nova.example'}
+                {currentAdminUser?.email || organization?.contactEmail || '—'}
               </p>
             </div>
           </div>
@@ -329,7 +331,7 @@ export const OrganizationPage: React.FC = () => {
               Workspace code
             </label>
             <div className="font-mono text-xl font-bold text-slate-900 tracking-wider py-1">
-              {organization?.workspaceCode || 'NOVA-7K3P'}
+              {organization?.workspaceCode || '—'}
             </div>
             <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5" />
@@ -470,7 +472,7 @@ export const OrganizationPage: React.FC = () => {
               </p>
               <p>
                 Transferring ownership reassigns root administrative control of{' '}
-                <strong>{organization?.name || 'Nova Industries'}</strong>. The new administrator
+                <strong>{organization?.name || 'your organization'}</strong>. The new administrator
                 will manage members and organization settings. You will remain in the workspace as a
                 Manager.
               </p>
@@ -582,7 +584,7 @@ export const OrganizationPage: React.FC = () => {
                   />
                   <span className="text-xs text-slate-700 font-medium leading-relaxed">
                     I acknowledge that I am transferring organizational control of{' '}
-                    <strong>{organization?.name || 'Nova Industries'}</strong> and will step down to
+                    <strong>{organization?.name || 'your organization'}</strong> and will step down to
                     the Manager role.
                   </span>
                 </label>
@@ -626,6 +628,8 @@ export const OrganizationPage: React.FC = () => {
         email={activationModal.email}
         workspaceCode={activationModal.workspaceCode}
         activationUrl={activationModal.activationUrl}
+        alreadyDispatched
+        initialEmailSent
       />
     </div>
   );
