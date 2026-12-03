@@ -46,7 +46,7 @@ export function RulesTab({ nav }: { nav: Nav }) {
       key: 'scope', header: 'Scope',
       render: (r) => (
         <>
-          {r.locationId ? lookups.location(r.locationId) : r.siteId ? lookups.site(r.siteId) : 'All warehouses'}
+          {r.locationId ? lookups.location(r.locationId) : r.siteId ? lookups.site(r.siteId) : 'All sites'}
           {r.templateId && <div className="al-sub">{lookups.template(r.templateId)}</div>}
         </>
       ),
@@ -98,8 +98,8 @@ export function RulesTab({ nav }: { nav: Nav }) {
           <option value="true">Active only</option>
           <option value="false">Paused only</option>
         </select>
-        <select className="input status-filter" aria-label="Warehouse" value={siteId} onChange={(e) => { setSiteId(e.target.value); setPage(1) }}>
-          <option value="">All warehouses</option>
+        <select className="input status-filter" aria-label="Site" value={siteId} onChange={(e) => { setSiteId(e.target.value); setPage(1) }}>
+          <option value="">All sites</option>
           {lookups.ref?.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <span className="spacer" />
