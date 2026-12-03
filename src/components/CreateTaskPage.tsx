@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { LOCATIONS, TEMPLATES, WAREHOUSES, todayIso } from './taskTypes';
+import { LOCATIONS, TEMPLATES, SITES, todayIso } from './taskTypes';
 import type { NewTask } from './taskTypes';
 import { siteService } from '../services/siteService';
 import { locationService } from '../services/locationService';
@@ -13,17 +13,17 @@ interface Props {
 }
 
 export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
-  // Live warehouses & locations from PostgreSQL database
-  const [warehouses, setWarehouses] = useState<Site[]>([]);
+  // Live sites & locations from PostgreSQL database
+  const [sites, setSites] = useState<Site[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoadingLocations, setIsLoadingLocations] = useState(true);
 
-  // Request ID ref to ignore responses from older warehouse selections
+  // Request ID ref to ignore responses from older site selections
   const requestIdRef = useRef(0);
 
   const [form, setForm] = useState<NewTask>({
     title: '',
-    warehouse: WAREHOUSES[0],
+    site: SITES[0],
     location: LOCATIONS[0],
     template: TEMPLATES[0],
     supervisor: supervisors[0] ?? '',
@@ -31,7 +31,7 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
     instructions: '',
   });
 
-  // 1. Fetch live warehouses & initial locations on mount
+  // 1. Fetch live sites & initial locations on mount
   useEffect(() => {
     let isCancelled = false;
     const currentRequestId = ++requestIdRef.current;
@@ -41,18 +41,18 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
       .then(async (res) => {
         if (isCancelled || currentRequestId !== requestIdRef.current) return;
         if (res.items && res.items.length > 0) {
-          setWarehouses(res.items);
-          const firstWh = res.items[0];
+          setSites(res.items);
+          const firstSite = res.items[0];
 
           setForm((prev) => ({
             ...prev,
-            warehouse: firstWh.name,
+            site: firstSite.name,
             location: '',
           }));
 
-          // Fetch locations for the first warehouse
+          // Fetch locations for the first site
           try {
-            const locs = await locationService.getLocations(firstWh.id);
+            const locs = await locationService.getLocations(firstSite.id);
             if (isCancelled || currentRequestId !== requestIdRef.current) return;
             const activeLocs = locs.filter((l) => l.status === 'Active');
             setLocations(activeLocs);
@@ -88,23 +88,23 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
   const set = <K extends keyof NewTask>(key: K, value: NewTask[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  // 2. Dynamically fetch locations when user selects a different warehouse
-  const handleWarehouseChange = async (warehouseName: string) => {
+  // 2. Dynamically fetch locations when user selects a different site
+  const handleSiteChange = async (siteName: string) => {
     const currentRequestId = ++requestIdRef.current;
 
-    // Immediately clear the location as soon as warehouse changes
+    // Immediately clear the location as soon as site changes
     setForm((prev) => ({
       ...prev,
-      warehouse: warehouseName,
+      site: siteName,
       location: '',
     }));
     setLocations([]);
 
-    const selectedWh = warehouses.find(
-      (w) => w.name.toLowerCase() === warehouseName.toLowerCase(),
+    const selectedSite = sites.find(
+      (s) => s.name.toLowerCase() === siteName.toLowerCase(),
     );
 
-    if (!selectedWh) {
+    if (!selectedSite) {
       setIsLoadingLocations(false);
       return;
     }
@@ -112,9 +112,9 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
     setIsLoadingLocations(true);
 
     try {
-      const locs = await locationService.getLocations(selectedWh.id);
+      const locs = await locationService.getLocations(selectedSite.id);
 
-      // Ignore responses from older warehouse selections
+      // Ignore responses from older site selections
       if (currentRequestId !== requestIdRef.current) {
         return;
       }
@@ -168,23 +168,23 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
 
         <div className="form-row">
           <div className="field">
-            <label>Warehouse</label>
+            <label>Site</label>
             <select
               className="input"
-              value={form.warehouse}
-              onChange={(e) => void handleWarehouseChange(e.target.value)}
+              value={form.site}
+              onChange={(e) => void handleSiteChange(e.target.value)}
             >
-              {warehouses.length > 0
-                ? warehouses.map((w) => (
-                    <option key={w.id} value={w.name}>
-                      {w.name.toLowerCase().endsWith('warehouse')
-                        ? w.name
-                        : `${w.name} warehouse`}
+              {sites.length > 0
+                ? sites.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name.toLowerCase().endsWith('site')
+                        ? s.name
+                        : `${s.name} site`}
                     </option>
                   ))
-                : WAREHOUSES.map((w) => (
-                    <option key={w} value={w}>
-                      {w} warehouse
+                : SITES.map((s) => (
+                    <option key={s} value={s}>
+                      {s} site
                     </option>
                   ))}
             </select>
@@ -195,12 +195,12 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
               className="input"
               value={form.location}
               onChange={(e) => set('location', e.target.value)}
-              disabled={isLoadingLocations || (warehouses.length > 0 && locations.length === 0)}
+              disabled={isLoadingLocations || (sites.length > 0 && locations.length === 0)}
               required
             >
               {isLoadingLocations ? (
                 <option value="" disabled>Loading locations…</option>
-              ) : warehouses.length > 0 ? (
+              ) : sites.length > 0 ? (
                 locations.length > 0 ? (
                   locations.map((l) => (
                     <option key={l.id} value={l.name}>
@@ -208,7 +208,7 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
                     </option>
                   ))
                 ) : (
-                  <option value="" disabled>No locations in this warehouse</option>
+                  <option value="" disabled>No locations in this site</option>
                 )
               ) : (
                 LOCATIONS.map((l) => (
@@ -218,9 +218,9 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
                 ))
               )}
             </select>
-            {!isLoadingLocations && warehouses.length > 0 && locations.length === 0 && (
+            {!isLoadingLocations && sites.length > 0 && locations.length === 0 && (
               <p style={{ marginTop: '4px', fontSize: '12px', color: '#b42318' }}>
-                This warehouse has no active locations. Please add a location before creating tasks.
+                This site has no active locations. Please add a location before creating tasks.
               </p>
             )}
           </div>

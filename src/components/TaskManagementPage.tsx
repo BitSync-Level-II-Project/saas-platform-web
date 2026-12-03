@@ -33,7 +33,7 @@ export function TaskManagementPage({ tasks, submissions, onCreate, onOpen, onRev
     (t) =>
       (t.title.toLowerCase().includes(q) ||
         t.code.toLowerCase().includes(q) ||
-        t.warehouse.toLowerCase().includes(q)) &&
+        t.site.toLowerCase().includes(q)) &&
       (status === 'All' || t.status === status)
   );
 
@@ -61,7 +61,7 @@ export function TaskManagementPage({ tasks, submissions, onCreate, onOpen, onRev
           <div className="toolbar">
             <input
               className="input search"
-              placeholder="Search task or warehouse"
+              placeholder="Search task or site"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

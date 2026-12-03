@@ -1,11 +1,11 @@
 import { DevicesPanel } from './DevicesPanel';
 import { useState } from 'react';
 import type { Task } from './taskTypes';
-import { warehouseProgress, workers } from './monitorData';
+import { siteProgress, workers } from './monitorData';
 import type { Activity } from './monitorData';
 
 export function ProgressPanel({ tasks }: { tasks: Task[] }) {
-  const [warehouse, setWarehouse] = useState('All');
+  const [site, setSite] = useState('All');
 
   const counts = [
     { label: 'Assigned', value: tasks.filter((t) => t.status === 'Assigned').length },
@@ -13,7 +13,7 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
     { label: 'Complete', value: tasks.filter((t) => t.status === 'Complete').length },
   ];
 
-  const shown = workers.filter((w) => warehouse === 'All' || w.warehouse === warehouse);
+  const shown = workers.filter((w) => site === 'All' || w.site === site);
   const count = (a: Activity) => shown.filter((w) => w.status === a).length;
 
   return (
@@ -27,34 +27,34 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
         ))}
       </div>
 
-      <h2 className="section-title first">Progress by warehouse</h2>
+      <h2 className="section-title first">Progress by site</h2>
       <div className="card">
         <table className="task-table">
           <thead>
             <tr>
-              <th>Warehouse</th><th>Supervisor</th><th>Tasks complete</th><th>Open alerts</th><th>Records received</th>
+              <th>Site</th><th>Supervisor</th><th>Tasks complete</th><th>Open alerts</th><th>Records received</th>
             </tr>
           </thead>
           <tbody>
-            {warehouseProgress.map((w) => {
-              const pct = Math.round((w.completed / w.total) * 100);
+            {siteProgress.map((s) => {
+              const pct = Math.round((s.completed / s.total) * 100);
               return (
-                <tr key={w.warehouse}>
+                <tr key={s.site}>
                   <td>
-                    <div className="task-title">{w.warehouse} warehouse</div>
-                    <div className="task-code">{w.locations} locations</div>
+                    <div className="task-title">{s.site} site</div>
+                    <div className="task-code">{s.locations} locations</div>
                   </td>
-                  <td>{w.supervisor}</td>
+                  <td>{s.supervisor}</td>
                   <td>
-                    <div>{w.completed} of {w.total}</div>
+                    <div>{s.completed} of {s.total}</div>
                     <div className="bar"><div className="bar-fill" style={{ width: `${pct}%` }} /></div>
                   </td>
                   <td>
-                    {w.openAlerts > 0
-                      ? <span className="link-btn">{w.openAlerts} open alerts</span>
+                    {s.openAlerts > 0
+                      ? <span className="link-btn">{s.openAlerts} open alerts</span>
                       : <span className="muted">No alerts</span>}
                   </td>
-                  <td>{w.recordsReceived}</td>
+                  <td>{s.recordsReceived}</td>
                 </tr>
               );
             })}
@@ -62,12 +62,12 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
         </table>
       </div>
 
-                <div className="worker-head">
+      <div className="worker-head">
         <h2 className="section-title">Worker activity</h2>
-        <select className="worker-filter" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
-          <option value="All">All warehouses</option>
-          {warehouseProgress.map((w) => (
-            <option key={w.warehouse} value={w.warehouse}>{w.warehouse} warehouse</option>
+        <select className="worker-filter" value={site} onChange={(e) => setSite(e.target.value)}>
+          <option value="All">All sites</option>
+          {siteProgress.map((s) => (
+            <option key={s.site} value={s.site}>{s.site} site</option>
           ))}
         </select>
       </div>
@@ -78,14 +78,14 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
         <table className="task-table">
           <thead>
             <tr>
-              <th>Worker</th><th>Warehouse</th><th>Current task</th><th>Status</th><th>Last sync</th><th>Done today</th>
+              <th>Worker</th><th>Site</th><th>Current task</th><th>Status</th><th>Last sync</th><th>Done today</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((w) => (
               <tr key={w.id}>
                 <td className="task-title">{w.name}</td>
-                <td>{w.warehouse}</td>
+                <td>{w.site}</td>
                 <td>{w.currentTask ?? <span className="muted">No task</span>}</td>
                 <td><span className={`pill act-${w.status.toLowerCase()}`}>{w.status}</span></td>
                 <td>{w.lastSync}</td>

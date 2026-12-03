@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { WAREHOUSES } from './taskTypes';
+import { SITES } from './taskTypes';
 import type { NewSupervisor, Supervisor, SupervisorStatus } from './supervisorTypes';
 import { siteService } from '../services/siteService';
 import type { Site } from '../types';
@@ -11,7 +11,7 @@ interface Props {
   onSendActivation: (id: string) => void;
 }
 
-const emptyForm: NewSupervisor = { name: '', email: '', warehouse: WAREHOUSES[0] };
+const emptyForm: NewSupervisor = { name: '', email: '', site: SITES[0] };
 
 export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: Props) {
   const [search, setSearch] = useState('');
@@ -20,7 +20,7 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
   const [form, setForm] = useState<NewSupervisor>(emptyForm);
   const [notice, setNotice] = useState('');
   const [accountId, setAccountId] = useState<string | null>(null);
-  const [warehouses, setWarehouses] = useState<Site[]>([]);
+  const [sites, setSites] = useState<Site[]>([]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -29,10 +29,10 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
       .then((res) => {
         if (isCancelled) return;
         if (res.items && res.items.length > 0) {
-          setWarehouses(res.items);
+          setSites(res.items);
           setForm((prev) => ({
             ...prev,
-            warehouse: res.items[0].name,
+            site: res.items[0].name,
           }));
         }
       })
@@ -68,7 +68,7 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
       <div className="section-head">
         <div>
           <h1 className="page-title">Supervisors</h1>
-          <p className="page-sub">Register and manage the Supervisors responsible for your warehouses.</p>
+          <p className="page-sub">Register and manage the Supervisors responsible for your sites.</p>
         </div>
         <button type="button" className="primary-btn" onClick={() => setOpen(true)}>Register Supervisor</button>
       </div>
@@ -103,7 +103,7 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
       <div className="card">
         <table className="task-table">
           <thead>
-            <tr><th>Supervisor</th><th>Warehouse</th><th>Status</th><th>Action</th></tr>
+            <tr><th>Supervisor</th><th>Site</th><th>Status</th><th>Action</th></tr>
           </thead>
           <tbody>
             {visible.map((s) => (
@@ -113,9 +113,9 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
                   <div className="task-code">{s.email}</div>
                 </td>
                 <td>
-                  {s.warehouse.toLowerCase().endsWith('warehouse')
-                    ? s.warehouse
-                    : `${s.warehouse} warehouse`}
+                  {s.site.toLowerCase().endsWith('site')
+                    ? s.site
+                    : `${s.site} site`}
                 </td>
                 <td><span className={`pill sup-${s.status.toLowerCase()}`}>{s.status}</span></td>
                 <td>
@@ -150,11 +150,11 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
               <div className="data-row"><span>Role</span><strong>Supervisor</strong></div>
               <div className="data-row"><span>Work email</span><strong>{account.email}</strong></div>
               <div className="data-row">
-                <span>Warehouse</span>
+                <span>Site</span>
                 <strong>
-                  {account.warehouse.toLowerCase().endsWith('warehouse')
-                    ? account.warehouse
-                    : `${account.warehouse} warehouse`}
+                  {account.site.toLowerCase().endsWith('site')
+                    ? account.site
+                    : `${account.site} site`}
                 </strong>
               </div>
               <div className="data-row"><span>Status</span><strong>{account.status}</strong></div>
@@ -182,19 +182,19 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
               <input type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
             </div>
             <div className="field">
-              <label>Warehouse</label>
-              <select className="input" value={form.warehouse} onChange={(e) => setForm({ ...form, warehouse: e.target.value })}>
-                {warehouses.length > 0
-                  ? warehouses.map((w) => (
-                      <option key={w.id} value={w.name}>
-                        {w.name.toLowerCase().endsWith('warehouse')
-                          ? w.name
-                          : `${w.name} warehouse`}
+              <label>Site</label>
+              <select className="input" value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })}>
+                {sites.length > 0
+                  ? sites.map((s) => (
+                      <option key={s.id} value={s.name}>
+                        {s.name.toLowerCase().endsWith('site')
+                          ? s.name
+                          : `${s.name} site`}
                       </option>
                     ))
-                  : WAREHOUSES.map((w) => (
-                      <option key={w} value={w}>
-                        {w} warehouse
+                  : SITES.map((s) => (
+                      <option key={s} value={s}>
+                        {s} site
                       </option>
                     ))}
               </select>

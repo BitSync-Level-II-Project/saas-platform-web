@@ -25,13 +25,13 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete }: Props) {
   const mode = captureModeOf(task.template);
   const needsSensor = mode === 'Automatic sensor & audio';
-  const warehouseWorkers = workers.filter((w) => w.warehouse === task.warehouse);
-  const phone = PHONES.find((p) => p.warehouse === task.warehouse && p.location === task.location);
+  const siteWorkers = workers.filter((w) => w.site === task.site);
+  const phone = PHONES.find((p) => p.site === task.site && p.location === task.location);
   const phoneUsable = !!phone && phone.available;
 
   const [choice, setChoice] = useState<AssigneeType | null>(task.assigneeType);
   const [workerName, setWorkerName] = useState(
-    task.assigneeType === 'Worker' && task.assignee ? task.assignee : warehouseWorkers[0]?.name ?? ''
+    task.assigneeType === 'Worker' && task.assignee ? task.assignee : siteWorkers[0]?.name ?? ''
   );
     const [title, setTitle] = useState(task.title);
   const [dueDate, setDueDate] = useState(task.dueDate);
@@ -75,7 +75,7 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
           <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="form-row">
-          <ReadOnly label="Warehouse" value={`${task.warehouse} warehouse`} />
+          <ReadOnly label="Site" value={`${task.site} site`} />
           <ReadOnly label="Location" value={task.location} />
         </div>
         <div className="form-row">
@@ -144,17 +144,17 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
               <p><strong>Not compatible with this template.</strong></p>
               <p className="muted">A fixed phone captures the configured sensor and audio data.</p>
             </>
-          ) : warehouseWorkers.length === 0 ? (
-            <p className="muted">No workers are registered at this warehouse.</p>
+          ) : siteWorkers.length === 0 ? (
+            <p className="muted">No workers are registered at this site.</p>
           ) : (
             <>
-              <p className="muted">Workers at {task.warehouse} warehouse</p>
+              <p className="muted">Workers at {task.site} site</p>
               <select
                 className="input"
                 value={workerName}
                 onChange={(e) => { setWorkerName(e.target.value); setChoice('Worker'); }}
               >
-                {warehouseWorkers.map((w) => (
+                {siteWorkers.map((w) => (
                   <option key={w.id} value={w.name}>{w.name} · {w.status}</option>
                 ))}
               </select>
@@ -178,10 +178,10 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
           {phone ? (
             <>
               <p>{phone.sensors}.</p>
-              <p className="muted">Paired phone at {phone.warehouse} / {phone.location}</p>
+              <p className="muted">Paired phone at {phone.site} / {phone.location}</p>
             </>
           ) : (
-            <p className="muted">No stationed phone is paired at {task.warehouse} / {task.location}.</p>
+            <p className="muted">No stationed phone is paired at {task.site} / {task.location}.</p>
           )}
         </div>
       </div>

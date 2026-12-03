@@ -15,14 +15,14 @@ export const captureModeOf = (template: string): CaptureMode =>
 export interface StationedPhone {
   id: string;
   name: string;
-  warehouse: string;
+  site: string;
   location: string;
   sensors: string;
   available: boolean;
 }
 
-// Aligned with PostgreSQL registered warehouses & locations
+// Aligned with PostgreSQL registered sites & locations
 export const PHONES: StationedPhone[] = [
-  { id: 'p1', name: 'Colombo loading bay phone', warehouse: 'Colombo', location: 'Loading bay', sensors: 'Temperature probe and microphone', available: true },
-  { id: 'p2', name: 'Gampaha intake phone', warehouse: 'Gampaha', location: 'Main bay', sensors: 'Motion sensor', available: true },
+  { id: 'p1', name: 'Colombo loading bay phone', site: 'Colombo', location: 'Loading bay', sensors: 'Temperature probe and microphone', available: true },
+  { id: 'p2', name: 'Gampaha intake phone', site: 'Gampaha', location: 'Main bay', sensors: 'Motion sensor', available: true },
 ];
