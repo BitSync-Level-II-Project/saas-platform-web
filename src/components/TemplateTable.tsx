@@ -2,7 +2,7 @@ export type Template = {
   id: string;
   name: string;
   updated: string;
-  warehouse: string;
+  site: string;
   fields: number;
   status: "published" | "draft";
   canContinue?: boolean;
@@ -29,7 +29,7 @@ export function TemplateTable({
           <thead>
             <tr>
               <th>Template</th>
-              <th>Warehouse</th>
+              <th>Site</th>
               <th>Fields</th>
               <th>Status</th>
               <th aria-label="Actions" />
@@ -43,7 +43,7 @@ export function TemplateTable({
                   <strong>{template.name}</strong>
                   <small>Updated {template.updated}</small>
                 </td>
-                <td>{template.warehouse}</td>
+                <td>{template.site}</td>
                 <td>{template.fields}</td>
                 <td>
                   <span className={`status status--${template.status}`}>

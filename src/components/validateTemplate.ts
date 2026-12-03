@@ -13,8 +13,8 @@ export function validateTemplate(
     errors.push('Enter a template name.')
   }
 
-  if (details.warehouse.trim() === '') {
-    errors.push('Select an applicable warehouse.')
+  if (details.site.trim() === '') {
+    errors.push('Select an applicable site.')
   }
 
   if (fields.length === 0) {
