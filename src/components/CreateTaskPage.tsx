@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { LOCATIONS, TEMPLATES, WAREHOUSES, todayIso } from './taskTypes';
 import type { NewTask } from './taskTypes';
-import { warehouseService } from '../services/warehouseService';
+import { siteService } from '../services/siteService';
 import { locationService } from '../services/locationService';
-import type { Warehouse, Location } from '../types';
+import type { Site, Location } from '../types';
 
 interface Props {
   supervisors: string[];
@@ -14,7 +14,7 @@ interface Props {
 
 export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
   // Live warehouses & locations from PostgreSQL database
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [warehouses, setWarehouses] = useState<Site[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoadingLocations, setIsLoadingLocations] = useState(true);
 
@@ -36,8 +36,8 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
     let isCancelled = false;
     const currentRequestId = ++requestIdRef.current;
 
-    warehouseService
-      .getWarehouses('', 'Active', 1, 100)
+    siteService
+      .getSites('', 'Active', 1, 100)
       .then(async (res) => {
         if (isCancelled || currentRequestId !== requestIdRef.current) return;
         if (res.items && res.items.length > 0) {

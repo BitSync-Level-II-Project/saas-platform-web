@@ -5,7 +5,7 @@ interface ConfirmDeleteModalProps {
   isOpen: boolean;
   title: string;
   itemName: string;
-  itemType: 'warehouse' | 'location';
+  itemType: 'site' | 'location';
   description?: string;
   isDeleting?: boolean;
   errorMessage?: string | null;
@@ -41,13 +41,13 @@ export default function ConfirmDeleteModal({
   if (!isOpen) return null;
 
   const defaultDescription =
-    itemType === 'warehouse'
-      ? 'Deleting this warehouse will permanently remove it along with all of its associated locations. This action cannot be undone.'
-      : 'Deleting this location will permanently remove it from this warehouse. This action cannot be undone.';
+    itemType === 'site'
+      ? 'Deleting this site will permanently remove it along with all of its associated locations. This action cannot be undone.'
+      : 'Deleting this location will permanently remove it from this site. This action cannot be undone.';
 
   return (
     <div
-      className="warehouse-modal modal-overlay"
+      className="site-modal modal-overlay"
       onClick={() => {
         if (!isDeleting) onClose();
       }}

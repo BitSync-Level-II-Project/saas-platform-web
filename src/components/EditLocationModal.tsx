@@ -5,7 +5,7 @@ import type { Location } from '../types';
 interface EditLocationModalProps {
   isOpen: boolean;
   location: Location;
-  warehouseName: string;
+  siteName: string;
   onClose: () => void;
   onUpdateLocation: (
     id: string,
@@ -21,7 +21,7 @@ interface EditLocationModalProps {
 export default function EditLocationModal({
   isOpen,
   location,
-  warehouseName,
+  siteName,
   onClose,
   onUpdateLocation,
   onDeleteLocation,
@@ -81,7 +81,7 @@ export default function EditLocationModal({
 
   return (
     <div
-      className="warehouse-modal modal-overlay"
+      className="site-modal modal-overlay"
       onClick={() => !isSubmitting && onClose()}
       role="dialog"
       aria-modal="true"
@@ -94,7 +94,7 @@ export default function EditLocationModal({
             <h2 id="edit-location-title" className="modal-title">
               Edit location
             </h2>
-            <p className="modal-subtitle">{warehouseName}</p>
+            <p className="modal-subtitle">{siteName}</p>
           </div>
           <button
             className="modal-close-btn"

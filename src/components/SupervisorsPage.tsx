@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { WAREHOUSES } from './taskTypes';
 import type { NewSupervisor, Supervisor, SupervisorStatus } from './supervisorTypes';
-import { warehouseService } from '../services/warehouseService';
-import type { Warehouse } from '../types';
+import { siteService } from '../services/siteService';
+import type { Site } from '../types';
 
 interface Props {
   supervisors: Supervisor[];
@@ -20,12 +20,12 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
   const [form, setForm] = useState<NewSupervisor>(emptyForm);
   const [notice, setNotice] = useState('');
   const [accountId, setAccountId] = useState<string | null>(null);
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [warehouses, setWarehouses] = useState<Site[]>([]);
 
   useEffect(() => {
     let isCancelled = false;
-    warehouseService
-      .getWarehouses('', 'Active', 1, 100)
+    siteService
+      .getSites('', 'Active', 1, 100)
       .then((res) => {
         if (isCancelled) return;
         if (res.items && res.items.length > 0) {
