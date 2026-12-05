@@ -29,12 +29,12 @@ export function CollectedDataPage({
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 10;
-  const [warehouseFilter, setWarehouseFilter] = useState("all");
+  const [siteFilter, setSiteFilter] = useState("all");
   const [reviewFilter, setReviewFilter] = useState("all");
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
 
-  const warehouses = [
-    ...new Set(records.map((record) => record.warehouse)),
+  const sites = [
+    ...new Set(records.map((record) => record.site)),
   ].sort();
 
   const query = searchText.trim().toLowerCase();
@@ -44,7 +44,7 @@ export function CollectedDataPage({
       record.id,
       record.taskId,
       record.templateName,
-      record.warehouse,
+      record.site,
       record.location,
       record.submittedBy,
     ]
@@ -53,13 +53,13 @@ export function CollectedDataPage({
 
     const matchesSearch = searchableText.includes(query);
 
-    const matchesWarehouse =
-      warehouseFilter === "all" || record.warehouse === warehouseFilter;
+    const matchesSite =
+      siteFilter === "all" || record.site === siteFilter;
 
     const matchesReview =
       reviewFilter === "all" || record.reviewStatus === reviewFilter;
 
-    return matchesSearch && matchesWarehouse && matchesReview;
+    return matchesSearch && matchesSite && matchesReview;
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
@@ -80,7 +80,7 @@ export function CollectedDataPage({
 
   function clearFilters() {
     setSearchText("");
-    setWarehouseFilter("all");
+    setSiteFilter("all");
     setReviewFilter("all");
     setPage(1);
   }
@@ -103,7 +103,7 @@ export function CollectedDataPage({
       </div>
 
       <p className="collected-data__subtitle">
-        Review received records from your warehouses.
+        Review received records from your sites.
       </p>
 
       <div className="collected-data__stats">
@@ -128,18 +128,18 @@ export function CollectedDataPage({
         />
 
         <select
-          aria-label="Filter records by warehouse"
-          value={warehouseFilter}
+          aria-label="Filter records by site"
+          value={siteFilter}
           onChange={(event) => {
-            setWarehouseFilter(event.currentTarget.value);
+            setSiteFilter(event.currentTarget.value);
             setPage(1);
           }}
         >
-          <option value="all">All warehouses</option>
+          <option value="all">All sites</option>
 
-          {warehouses.map((warehouse) => (
-            <option key={warehouse} value={warehouse}>
-              {warehouse}
+          {sites.map((site) => (
+            <option key={site} value={site}>
+              {site}
             </option>
           ))}
         </select>
@@ -176,7 +176,7 @@ export function CollectedDataPage({
             <thead>
               <tr>
                 <th scope="col">Record</th>
-                <th scope="col">Warehouse</th>
+                <th scope="col">Site</th>
                 <th scope="col">Submitted by</th>
                 <th scope="col">Received</th>
                 <th scope="col">Review</th>
@@ -203,7 +203,7 @@ export function CollectedDataPage({
                       </small>
                     </td>
 
-                    <td>{record.warehouse}</td>
+                    <td>{record.site}</td>
 
                     <td>{record.submittedBy}</td>
 

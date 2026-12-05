@@ -50,7 +50,7 @@ function isDraft(value: unknown): value is TemplateDraft {
     'name',
     'industry',
     'process',
-    'warehouse',
+    'site',
     'description',
   ]
 

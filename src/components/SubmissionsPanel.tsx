@@ -26,13 +26,13 @@ export function SubmissionsPanel({ submissions, onReview }: Props) {
   );
   const open = submissions.find((s) => s.id === openId) ?? null;
   const events = open ? history[open.id] ?? [] : [];
-  const candidates = open ? workers.filter((w) => w.warehouse === open.warehouse) : [];
+  const candidates = open ? workers.filter((w) => w.site === open.site) : [];
   const alreadyReassigned = events.some((e) => e.action === 'Reassigned');
 
   const openReview = (s: Submission) => {
     setOpenId(s.id);
     setNote(s.reviewNote);
-    setWorker(workers.find((w) => w.warehouse === s.warehouse)?.name ?? '');
+    setWorker(workers.find((w) => w.site === s.site)?.name ?? '');
   };
 
   const decide = (decision: 'Approved' | 'Rejected') => {
@@ -72,7 +72,7 @@ export function SubmissionsPanel({ submissions, onReview }: Props) {
         <table className="task-table">
           <thead>
             <tr>
-              <th>Submission</th><th>Submitted by</th><th>Warehouse</th><th>Submitted</th><th>Status</th><th></th>
+              <th>Submission</th><th>Submitted by</th><th>Site</th><th>Submitted</th><th>Status</th><th></th>
             </tr>
           </thead>
           <tbody>
@@ -89,7 +89,7 @@ export function SubmissionsPanel({ submissions, onReview }: Props) {
                   {s.submittedBy}
                   <div className="task-code">{s.source}</div>
                 </td>
-                <td>{s.warehouse}</td>
+                <td>{s.site}</td>
                 <td>{s.submittedAt}</td>
                 <td><span className={`pill sub-${s.status.toLowerCase()}`}>{s.status}</span></td>
                 <td>

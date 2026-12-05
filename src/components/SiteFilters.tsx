@@ -1,4 +1,4 @@
-interface WarehouseFiltersProps {
+interface SiteFiltersProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
   statusFilter: string;
@@ -6,13 +6,13 @@ interface WarehouseFiltersProps {
   onAddClick: () => void;
 }
 
-export default function WarehouseFilters({
+export default function SiteFilters({
   searchTerm,
   onSearchChange,
   statusFilter,
   onStatusChange,
   onAddClick,
-}: WarehouseFiltersProps) {
+}: SiteFiltersProps) {
   return (
     <div className="filter-bar">
       {/* Left side: Search input and Status dropdown */}
@@ -21,7 +21,7 @@ export default function WarehouseFilters({
         <input
           type="text"
           className="search-input"
-          placeholder="Search warehouses"
+          placeholder="Search sites"
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
         />
@@ -38,9 +38,9 @@ export default function WarehouseFilters({
         </select>
       </div>
 
-      {/* Right side: Add warehouse button */}
+      {/* Right side: Add site button */}
       <button className="btn-primary" onClick={onAddClick} type="button">
-        Add warehouse
+        Add site
       </button>
     </div>
   );

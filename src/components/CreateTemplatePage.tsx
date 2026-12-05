@@ -39,7 +39,7 @@ export function CreateTemplatePage({
         name: "",
         industry: "",
         process: "",
-        warehouse: "",
+        site: "",
         description: "",
       },
   );
@@ -313,7 +313,7 @@ export function CreateTemplatePage({
                 }
               >
                 <option value="">Select Industry</option>
-                <option value="warehouse">Warehouse</option>
+                <option value="facility-operations">Facility &amp; Site Operations</option>
                 <option value="manufacturing">Manufacturing</option>
                 <option value="logistics">Logistics</option>
               </select>
@@ -336,17 +336,17 @@ export function CreateTemplatePage({
             </label>
 
             <label>
-              Applicable warehouses
+              Applicable sites
               <select
-                value={details.warehouse}
+                value={details.site}
                 onChange={(event) =>
-                  updateDetail("warehouse", event.currentTarget.value)
+                  updateDetail("site", event.currentTarget.value)
                 }
               >
-                <option value="">Select warehouse</option>
-                <option value="all">All warehouses</option>
-                <option value="colombo">Colombo warehouse</option>
-                <option value="galle">Galle warehouse</option>
+                <option value="">Select site</option>
+                <option value="all">All sites</option>
+                <option value="colombo">Colombo site</option>
+                <option value="galle">Galle site</option>
               </select>
             </label>
 

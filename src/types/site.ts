@@ -1,4 +1,4 @@
-export interface Warehouse {
+export interface Site {
   id: string;
   name: string;
   city: string;
@@ -12,7 +12,7 @@ export interface Warehouse {
 
 export interface Location {
   id: string;
-  warehouseId: string;
+  siteId: string;
   organizationId?: string;
   name: string;
   description?: string | null;

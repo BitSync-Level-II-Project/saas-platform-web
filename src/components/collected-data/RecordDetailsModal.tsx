@@ -61,7 +61,7 @@ export function RecordDetailsModal({
   const metadata = [
     ["Task", record.taskId],
     ["Template", `${record.templateName} · v${record.templateVersion}`],
-    ["Warehouse", record.warehouse],
+    ["Site", record.site],
     ["Location", record.location],
     ["Submitted by", record.submittedBy],
     ["Source", record.source === "worker" ? "Worker phone" : "Stationed phone"],

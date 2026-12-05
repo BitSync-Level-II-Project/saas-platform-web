@@ -23,7 +23,7 @@ export function buildCollectedRecordsCsv(
     'Template ID',
     'Template',
     'Version',
-    'Warehouse',
+    'Site',
     'Location',
     'Submitted by',
     'Source',
@@ -38,7 +38,7 @@ export function buildCollectedRecordsCsv(
     record.templateId,
     record.templateName,
     record.templateVersion,
-    record.warehouse,
+    record.site,
     record.location,
     record.submittedBy,
     record.source === 'worker'

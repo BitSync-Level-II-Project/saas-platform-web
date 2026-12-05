@@ -1,15 +1,15 @@
-import { warehouseProgress } from './monitorData';
+import { siteProgress } from './monitorData';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 export function OverviewPage() {
   const stats = [
-    { label: 'Active warehouses', value: warehouseProgress.length },
-    { label: 'Tasks underway', value: sum(warehouseProgress.map((w) => w.total - w.completed)) },
-    { label: 'Open alerts', value: sum(warehouseProgress.map((w) => w.openAlerts)) },
-    { label: 'Records received', value: sum(warehouseProgress.map((w) => w.recordsReceived)) },
+    { label: 'Active sites', value: siteProgress.length },
+    { label: 'Tasks underway', value: sum(siteProgress.map((s) => s.total - s.completed)) },
+    { label: 'Open alerts', value: sum(siteProgress.map((s) => s.openAlerts)) },
+    { label: 'Records received', value: sum(siteProgress.map((s) => s.recordsReceived)) },
   ];
-  const alertWarehouse = warehouseProgress.find((w) => w.openAlerts > 0);
+  const alertSite = siteProgress.find((s) => s.openAlerts > 0);
 
   return (
     <div className="page">
@@ -25,34 +25,34 @@ export function OverviewPage() {
         ))}
       </div>
 
-      {alertWarehouse && (
+      {alertSite && (
         <div className="card alert-card">
           <div>
             <h3>Equipment reading outside range</h3>
-            <p className="muted">{alertWarehouse.warehouse} warehouse · Supervisor notified</p>
+            <p className="muted">{alertSite.site} site · Supervisor notified</p>
           </div>
           <button type="button" className="secondary-btn">View alert</button>
         </div>
       )}
 
-      <h2 className="section-title">Work across your warehouses</h2>
+      <h2 className="section-title">Work across your sites</h2>
       <div className="card">
         <table className="task-table">
           <thead>
-            <tr><th>Warehouse</th><th>Supervisor</th><th>Tasks complete</th><th>Attention</th></tr>
+            <tr><th>Site</th><th>Supervisor</th><th>Tasks complete</th><th>Attention</th></tr>
           </thead>
           <tbody>
-            {warehouseProgress.map((w) => (
-              <tr key={w.warehouse}>
+            {siteProgress.map((s) => (
+              <tr key={s.site}>
                 <td>
-                  <div className="task-title">{w.warehouse} warehouse</div>
-                  <div className="task-code">{w.locations} locations</div>
+                  <div className="task-title">{s.site} site</div>
+                  <div className="task-code">{s.locations} locations</div>
                 </td>
-                <td>{w.supervisor}</td>
-                <td>{w.completed} of {w.total}</td>
+                <td>{s.supervisor}</td>
+                <td>{s.completed} of {s.total}</td>
                 <td>
-                  {w.openAlerts > 0
-                    ? <span className="link-btn">{w.openAlerts} open alerts</span>
+                  {s.openAlerts > 0
+                    ? <span className="link-btn">{s.openAlerts} open alerts</span>
                     : <span className="muted">No alerts</span>}
                 </td>
               </tr>

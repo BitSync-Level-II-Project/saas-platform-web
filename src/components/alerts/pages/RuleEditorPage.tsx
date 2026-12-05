@@ -91,7 +91,7 @@ function RuleForm({ rule, nav }: { rule?: AutomationRule; nav: Nav }) {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
   const back = { label: 'Back to rules', onClick: () => nav.openAlerts('rules') }
 
-  // Locations follow the chosen warehouse. Fields follow the chosen template (or every known field).
+  // Locations follow the chosen site. Fields follow the chosen template (or every known field).
   const locations = ref?.locations.filter((l) => !form.siteId || l.siteId === form.siteId) ?? []
   const templateFields = form.templateId
     ? (ref?.templates.find((t) => t.id === form.templateId)?.fields ?? [])
@@ -162,7 +162,7 @@ function RuleForm({ rule, nav }: { rule?: AutomationRule; nav: Nav }) {
             </Field>
 
             <div className="form-row">
-              <Field label="Warehouse">
+              <Field label="Site">
                 {(p) => (
                   <select
                     {...p} className="input" value={form.siteId}
@@ -174,7 +174,7 @@ function RuleForm({ rule, nav }: { rule?: AutomationRule; nav: Nav }) {
                       }))
                     }}
                   >
-                    <option value="">All warehouses</option>
+                    <option value="">All sites</option>
                     {ref?.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                 )}
