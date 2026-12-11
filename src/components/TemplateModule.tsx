@@ -19,6 +19,7 @@ import type {
   TemplateField,
 } from "./templateTypes";
 import { CreateTemplatePage } from "./CreateTemplatePage";
+import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { TemplatePreviewModal } from "./TemplatePreviewModal";
 import { TemplateTable } from "./TemplateTable";
 
@@ -43,7 +44,7 @@ function toEditorDraft(template: ApiTemplateDetail): SavedTemplateDraft {
     id: template.id,
     schemaVersion: 1,
     status: template.status,
-    details: template.details,
+    details: normalizeTemplateDetails(template.details),
     fields: template.fields,
     savedAt: template.updatedAt,
   };
@@ -316,7 +317,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
             id: template.id,
             name: template.details.name,
             updated: new Date(template.updatedAt).toLocaleString(),
-            site: template.details.site || "Not selected",
+            site: normalizeTemplateDetails(template.details).site || "Not selected",
             fields: template.fieldCount,
             status: template.status,
             canContinue: template.status === "draft",

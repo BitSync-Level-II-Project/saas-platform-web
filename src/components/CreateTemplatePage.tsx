@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import "./CreateTemplatePage.css";
 import { FieldToolbox } from "./FieldToolbox";
+import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { validateTemplate } from "./validateTemplate";
 
 import type {
@@ -33,15 +34,8 @@ export function CreateTemplatePage({
   onSaved,
   onPersist,
 }: CreateTemplatePageProps) {
-  const [details, setDetails] = useState<TemplateDetails>(
-    () =>
-      initialDraft?.details ?? {
-        name: "",
-        industry: "",
-        process: "",
-        site: "",
-        description: "",
-      },
+  const [details, setDetails] = useState<TemplateDetails>(() =>
+    normalizeTemplateDetails(initialDraft?.details),
   );
 
   function updateDetail(field: keyof TemplateDetails, value: string) {

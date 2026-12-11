@@ -9,11 +9,11 @@ export function validateTemplate(
 ): string[] {
   const errors: string[] = []
 
-  if (details.name.trim() === '') {
+  if ((details.name ?? '').trim() === '') {
     errors.push('Enter a template name.')
   }
 
-  if (details.site.trim() === '') {
+  if ((details.site ?? '').trim() === '') {
     errors.push('Select an applicable site.')
   }
 
