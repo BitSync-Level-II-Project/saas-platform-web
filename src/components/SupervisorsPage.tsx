@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { SITES } from './taskTypes';
 import type { NewSupervisor, Supervisor, SupervisorStatus } from './supervisorTypes';
 import { siteService } from '../services/siteService';
 import type { Site } from '../types';
@@ -11,7 +10,7 @@ interface Props {
   onSendActivation: (id: string) => void;
 }
 
-const emptyForm: NewSupervisor = { name: '', email: '', site: SITES[0] };
+const emptyForm: NewSupervisor = { name: '', email: '', site: '' };
 
 export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: Props) {
   const [search, setSearch] = useState('');
@@ -21,6 +20,8 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
   const [notice, setNotice] = useState('');
   const [accountId, setAccountId] = useState<string | null>(null);
   const [sites, setSites] = useState<Site[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
+  const [sitesError, setSitesError] = useState<string | null>(null);
 
   useEffect(() => {
     let isCancelled = false;
@@ -28,15 +29,26 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
       .getSites('', 'Active', 1, 100)
       .then((res) => {
         if (isCancelled) return;
+        setSitesError(null);
+        setIsLoadingSites(false);
         if (res.items && res.items.length > 0) {
           setSites(res.items);
           setForm((prev) => ({
             ...prev,
-            site: res.items[0].name,
+            site: prev.site || res.items[0].name,
           }));
+        } else {
+          setSites([]);
+          setForm((prev) => ({ ...prev, site: '' }));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (isCancelled) return;
+        setSites([]);
+        setForm((prev) => ({ ...prev, site: '' }));
+        setSitesError('Could not load sites. Ensure the backend API is running.');
+        setIsLoadingSites(false);
+      });
     return () => {
       isCancelled = true;
     };
@@ -52,9 +64,9 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim()) return;
+    if (!form.name.trim() || !form.email.trim() || !form.site.trim()) return;
     onRegister({ ...form, name: form.name.trim(), email: form.email.trim() });
-    setForm(emptyForm);
+    setForm({ ...emptyForm, site: sites[0]?.name ?? '' });
     setOpen(false);
   };
 
@@ -183,26 +195,43 @@ export function SupervisorsPage({ supervisors, onRegister, onSendActivation }: P
             </div>
             <div className="field">
               <label>Site</label>
-              <select className="input" value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })}>
-                {sites.length > 0
-                  ? sites.map((s) => (
-                      <option key={s.id} value={s.name}>
-                        {s.name.toLowerCase().endsWith('site')
-                          ? s.name
-                          : `${s.name} site`}
-                      </option>
-                    ))
-                  : SITES.map((s) => (
-                      <option key={s} value={s}>
-                        {s} site
-                      </option>
-                    ))}
+              <select
+                className="input"
+                value={form.site}
+                onChange={(e) => setForm({ ...form, site: e.target.value })}
+                disabled={isLoadingSites || sites.length === 0}
+                required
+              >
+                {isLoadingSites ? (
+                  <option value="" disabled>Loading sites…</option>
+                ) : sites.length > 0 ? (
+                  sites.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name.toLowerCase().endsWith('site')
+                        ? s.name
+                        : `${s.name} site`}
+                    </option>
+                  ))
+                ) : (
+                  <option value="" disabled>No sites available</option>
+                )}
               </select>
+              {!isLoadingSites && sites.length === 0 && (
+                <p style={{ marginTop: '4px', fontSize: '12px', color: '#b42318' }}>
+                  {sitesError ?? 'No active sites found. Register a site first.'}
+                </p>
+              )}
             </div>
             <p className="muted">Register first, then send the activation email.</p>
             <div className="form-actions">
               <button type="button" className="secondary-btn" onClick={() => setOpen(false)}>Cancel</button>
-              <button type="submit" className="primary-btn">Register</button>
+              <button
+                type="submit"
+                className="primary-btn"
+                disabled={isLoadingSites || sites.length === 0 || !form.site.trim()}
+              >
+                Register
+              </button>
             </div>
           </form>
         </div>

@@ -1,4 +1,4 @@
-import type { Site, Location } from '../types';
+import type { Site } from '../types';
 export { locationService } from './locationService';
 export type { CreateLocationInput, UpdateLocationInput } from './locationService';
 
@@ -6,7 +6,6 @@ const API_BASE_URL =
   import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
   import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ||
   'http://localhost:3000/api/v1';
-const LOCATIONS_STORAGE_KEY = 'sitetrace_locations';
 
 export interface PaginatedSitesResponse {
   items: Site[];
@@ -107,34 +106,5 @@ export const siteService = {
       throw new Error(`Failed to update site (HTTP ${response.status})`);
     }
     return (await response.json()) as Site;
-  },
-
-  // Local fallback location helpers
-  getLocations: (siteId: string): Location[] => {
-    const saved = localStorage.getItem(LOCATIONS_STORAGE_KEY);
-    if (!saved) return [];
-    try {
-      const allLocations = JSON.parse(saved) as Location[];
-      return allLocations.filter((loc) => loc.siteId === siteId);
-    } catch {
-      return [];
-    }
-  },
-
-  addLocation: (newLocation: Location): Location[] => {
-    const saved = localStorage.getItem(LOCATIONS_STORAGE_KEY);
-    let allLocations: Location[] = [];
-    if (saved) {
-      try {
-        allLocations = JSON.parse(saved) as Location[];
-      } catch {
-        allLocations = [];
-      }
-    }
-    const updatedAll = [newLocation, ...allLocations];
-    localStorage.setItem(LOCATIONS_STORAGE_KEY, JSON.stringify(updatedAll));
-    return updatedAll.filter(
-      (loc) => loc.siteId === newLocation.siteId,
-    );
   },
 };

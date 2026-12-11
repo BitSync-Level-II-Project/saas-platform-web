@@ -1,15 +1,44 @@
-import { siteProgress } from './monitorData';
-
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+import { useEffect, useState } from 'react';
+import { siteService } from '../services/siteService';
+import type { Site } from '../types';
 
 export function OverviewPage() {
+  const [sites, setSites] = useState<Site[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    siteService
+      .getSites('', 'All', 1, 100)
+      .then((res) => {
+        if (isCancelled) return;
+        setSites(res.items ?? []);
+        setLoadError(null);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (isCancelled) return;
+        setSites([]);
+        setLoadError('Could not load sites. Ensure the backend API is running.');
+        setIsLoading(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  const activeSites = sites.filter((s) => s.status === 'Active');
+  const totalLocations = sites.reduce((acc, s) => acc + (s.locations ?? 0), 0);
+
   const stats = [
-    { label: 'Active sites', value: siteProgress.length },
-    { label: 'Tasks underway', value: sum(siteProgress.map((s) => s.total - s.completed)) },
-    { label: 'Open alerts', value: sum(siteProgress.map((s) => s.openAlerts)) },
-    { label: 'Records received', value: sum(siteProgress.map((s) => s.recordsReceived)) },
+    { label: 'Active sites', value: isLoading ? '—' : activeSites.length },
+    { label: 'Total locations', value: isLoading ? '—' : totalLocations },
+    { label: 'Tasks underway', value: 0 },
+    { label: 'Open alerts', value: 0 },
   ];
-  const alertSite = siteProgress.find((s) => s.openAlerts > 0);
 
   return (
     <div className="page">
@@ -25,13 +54,12 @@ export function OverviewPage() {
         ))}
       </div>
 
-      {alertSite && (
-        <div className="card alert-card">
+      {loadError && (
+        <div className="card alert-card" role="alert">
           <div>
-            <h3>Equipment reading outside range</h3>
-            <p className="muted">{alertSite.site} site · Supervisor notified</p>
+            <h3>Backend offline</h3>
+            <p className="muted">{loadError}</p>
           </div>
-          <button type="button" className="secondary-btn">View alert</button>
         </div>
       )}
 
@@ -39,24 +67,38 @@ export function OverviewPage() {
       <div className="card">
         <table className="task-table">
           <thead>
-            <tr><th>Site</th><th>Supervisor</th><th>Tasks complete</th><th>Attention</th></tr>
+            <tr><th>Site</th><th>Supervisor</th><th>Status</th><th>Locations</th></tr>
           </thead>
           <tbody>
-            {siteProgress.map((s) => (
-              <tr key={s.site}>
-                <td>
-                  <div className="task-title">{s.site} site</div>
-                  <div className="task-code">{s.locations} locations</div>
-                </td>
-                <td>{s.supervisor}</td>
-                <td>{s.completed} of {s.total}</td>
-                <td>
-                  {s.openAlerts > 0
-                    ? <span className="link-btn">{s.openAlerts} open alerts</span>
-                    : <span className="muted">No alerts</span>}
+            {isLoading ? (
+              <tr>
+                <td colSpan={4} className="muted">Loading sites…</td>
+              </tr>
+            ) : sites.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="muted">
+                  {loadError ? 'No site data available while offline.' : 'No sites registered yet.'}
                 </td>
               </tr>
-            ))}
+            ) : (
+              sites.map((s) => (
+                <tr key={s.id}>
+                  <td>
+                    <div className="task-title">{s.name}</div>
+                    <div className="task-code">{s.city}</div>
+                  </td>
+                  <td>{s.supervisor || 'Unassigned'}</td>
+                  <td>
+                    <span className={`pill ${s.status === 'Active' ? 'sup-active' : 'sup-pending'}`}>
+                      {s.status}
+                    </span>
+                  </td>
+                  <td>
+                    {s.locations} {s.locations === 1 ? 'location' : 'locations'}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

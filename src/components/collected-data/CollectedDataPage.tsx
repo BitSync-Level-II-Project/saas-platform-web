@@ -13,7 +13,10 @@ import "./CollectedDataPage.css";
 
 type CollectedDataPageProps = {
   records: CollectedRecordSummary[];
-  onReview: (id: string, status: ReviewDecision, note: string) => Promise<void>;
+  loading?: boolean;
+  error?: string | null;
+  onRefresh?: () => void;
+  onReview?: (id: string, status: ReviewDecision, note: string) => Promise<void>;
 };
 
 const receivedTimeFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -24,6 +27,9 @@ const receivedTimeFormatter = new Intl.DateTimeFormat("en-GB", {
 
 export function CollectedDataPage({
   records,
+  loading = false,
+  error = null,
+  onRefresh,
   onReview,
 }: CollectedDataPageProps) {
   const [searchText, setSearchText] = useState("");
@@ -90,21 +96,43 @@ export function CollectedDataPage({
       <div className="collected-data__heading">
         <h1 id="collected-data-title">Collected data</h1>
 
-        <span className="collected-data__sample">Sample data</span>
+        <div style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
+          {onRefresh && (
+            <button
+              type="button"
+              className="tm-button"
+              disabled={loading}
+              onClick={onRefresh}
+            >
+              {loading ? "Refreshing…" : "Refresh"}
+            </button>
+          )}
 
-        <button
-          type="button"
-          className="collected-data__export"
-          disabled={filteredRecords.length === 0}
-          onClick={() => downloadCollectedRecordsCsv(filteredRecords)}
-        >
-          Export CSV
-        </button>
+          <button
+            type="button"
+            className="collected-data__export"
+            disabled={filteredRecords.length === 0}
+            onClick={() => downloadCollectedRecordsCsv(filteredRecords)}
+          >
+            Export CSV
+          </button>
+        </div>
       </div>
 
       <p className="collected-data__subtitle">
-        Review received records from your sites.
+        View received form data from your sites.
       </p>
+
+      {error && (
+        <div className="tm-panel" role="alert" style={{ marginBottom: "16px" }}>
+          <p className="tm-error">{error}</p>
+          {onRefresh && (
+            <button type="button" className="tm-button" onClick={onRefresh}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="collected-data__stats">
         {overview.map((item) => (
@@ -185,12 +213,20 @@ export function CollectedDataPage({
             </thead>
 
             <tbody>
-              {filteredRecords.length === 0 ? (
+              {loading ? (
                 <tr>
                   <td colSpan={6} className="collected-data__empty">
-                    {records.length === 0
-                      ? "No collected records yet."
-                      : "No records match your filters."}
+                    Loading collected records…
+                  </td>
+                </tr>
+              ) : filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="collected-data__empty">
+                    {error
+                      ? "No collected data available while offline."
+                      : records.length === 0
+                        ? "No collected records yet."
+                        : "No records match your filters."}
                   </td>
                 </tr>
               ) : (

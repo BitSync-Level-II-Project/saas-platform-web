@@ -3,6 +3,8 @@ import "./CreateTemplatePage.css";
 import { FieldToolbox } from "./FieldToolbox";
 import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { validateTemplate } from "./validateTemplate";
+import { siteService } from "../services/siteService";
+import type { Site } from "../types";
 
 import type {
   FieldType,
@@ -37,6 +39,29 @@ export function CreateTemplatePage({
   const [details, setDetails] = useState<TemplateDetails>(() =>
     normalizeTemplateDetails(initialDraft?.details),
   );
+  const [sites, setSites] = useState<Site[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    siteService
+      .getSites("", "Active", 1, 100)
+      .then((res) => {
+        if (isCancelled) return;
+        setSites(res.items ?? []);
+        setIsLoadingSites(false);
+      })
+      .catch(() => {
+        if (isCancelled) return;
+        setSites([]);
+        setIsLoadingSites(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   function updateDetail(field: keyof TemplateDetails, value: string) {
     setDetails((current) => ({
@@ -336,11 +361,29 @@ export function CreateTemplatePage({
                 onChange={(event) =>
                   updateDetail("site", event.currentTarget.value)
                 }
+                disabled={isLoadingSites || (sites.length === 0 && details.site === "")}
               >
-                <option value="">Select site</option>
-                <option value="all">All sites</option>
-                <option value="colombo">Colombo site</option>
-                <option value="galle">Galle site</option>
+                {isLoadingSites ? (
+                  <option value="">Loading sites…</option>
+                ) : sites.length === 0 ? (
+                  <option value="">No sites available</option>
+                ) : (
+                  <>
+                    <option value="">Select site</option>
+                    <option value="all">All sites</option>
+                    {sites.map((s) => (
+                      <option key={s.id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </>
+                )}
+                {details.site !== "" &&
+                  (sites.length === 0 ||
+                    (details.site !== "all" &&
+                      !sites.some((s) => s.name === details.site))) && (
+                    <option value={details.site}>{details.site}</option>
+                  )}
               </select>
             </label>
 

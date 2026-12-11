@@ -20,6 +20,7 @@ import type {
 } from "./templateTypes";
 import { CreateTemplatePage } from "./CreateTemplatePage";
 import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
+import { QuickAssignTemplateModal } from "./QuickAssignTemplateModal";
 import { TemplatePreviewModal } from "./TemplatePreviewModal";
 import { TemplateTable } from "./TemplateTable";
 
@@ -76,6 +77,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<ApiPublishedTemplate | null>(null);
+  const [assignTarget, setAssignTarget] = useState<ApiPublishedTemplate | null>(null);
 
   const requestKey = JSON.stringify({
     search,
@@ -156,6 +158,25 @@ export function TemplatesModule({ onEditingChange }: Props) {
           startEditing(template);
         }
       }
+    } catch (failure) {
+      if (!controller.signal.aborted) setActionError(messageOf(failure));
+    } finally {
+      openingRequest.current = null;
+      if (!controller.signal.aborted) setOpening(false);
+    }
+  }
+
+  async function openQuickAssign(id: string) {
+    if (openingRequest.current) return;
+
+    const controller = new AbortController();
+    openingRequest.current = controller;
+    setOpening(true);
+    setActionError("");
+
+    try {
+      const snapshot = await getPublishedTemplate(id, controller.signal);
+      if (!controller.signal.aborted) setAssignTarget(snapshot);
     } catch (failure) {
       if (!controller.signal.aborted) setActionError(messageOf(failure));
     } finally {
@@ -325,6 +346,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
           }))}
           onContinue={(id) => void openTemplate(id, false)}
           onView={(id) => void openTemplate(id, true)}
+          onAssign={(id) => void openQuickAssign(id)}
         />
       )}
 
@@ -358,6 +380,20 @@ export function TemplatesModule({ onEditingChange }: Props) {
           fields={preview.fields}
           readOnly
           onClose={() => setPreview(null)}
+        />
+      )}
+
+      {assignTarget && (
+        <QuickAssignTemplateModal
+          key={assignTarget.versionId}
+          template={assignTarget}
+          onClose={() => setAssignTarget(null)}
+          onAssigned={(task) => {
+            setAssignTarget(null);
+            setNotice(
+              `Assigned "${task.title}" (${task.code}) at ${task.site} / ${task.location} to ${task.assigneeId ?? "assignee"}.`,
+            );
+          }}
         />
       )}
     </section>

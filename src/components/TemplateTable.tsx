@@ -13,6 +13,7 @@ type TemplateTableProps = {
   templates: Template[];
   onContinue: (draftId: string) => void;
   onView: (templateId: string) => void;
+  onAssign?: (templateId: string) => void;
   busy?: boolean;
 };
 
@@ -20,6 +21,7 @@ export function TemplateTable({
   templates,
   onContinue,
   onView,
+  onAssign,
   busy = false,
 }: TemplateTableProps) {
   return (
@@ -51,29 +53,42 @@ export function TemplateTable({
                   </span>
                 </td>
                 <td>
-                  <button
-                    className="text-action"
-                    type="button"
-                    disabled={
-                      busy || (!template.canContinue && !template.canView)
-                    }
-                    title={
-                      template.canView
-                        ? "View published template"
-                        : template.canContinue
-                          ? "Continue editing this draft"
-                          : "This sample has no editable form data"
-                    }
-                    onClick={() => {
-                      if (template.canView) {
-                        onView(template.id);
-                      } else if (template.canContinue) {
-                        onContinue(template.id);
+                  <div style={{ display: "inline-flex", gap: "12px", alignItems: "center" }}>
+                    <button
+                      className="text-action"
+                      type="button"
+                      disabled={
+                        busy || (!template.canContinue && !template.canView)
                       }
-                    }}
-                  >
-                    {template.status === "published" ? "View" : "Continue"}
-                  </button>
+                      title={
+                        template.canView
+                          ? "View published template"
+                          : template.canContinue
+                            ? "Continue editing this draft"
+                            : "This sample has no editable form data"
+                      }
+                      onClick={() => {
+                        if (template.canView) {
+                          onView(template.id);
+                        } else if (template.canContinue) {
+                          onContinue(template.id);
+                        }
+                      }}
+                    >
+                      {template.status === "published" ? "View" : "Continue"}
+                    </button>
+                    {template.canView && onAssign && (
+                      <button
+                        className="text-action"
+                        type="button"
+                        disabled={busy}
+                        title="Assign this published template to a worker or stationed phone"
+                        onClick={() => onAssign(template.id)}
+                      >
+                        Assign
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
