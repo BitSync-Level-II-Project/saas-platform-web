@@ -1,11 +1,39 @@
+import { useEffect, useState } from 'react';
 import { DevicesPanel } from './DevicesPanel';
-import { useState } from 'react';
 import type { Task } from './taskTypes';
-import { siteProgress, workers } from './monitorData';
+import { workers } from './monitorData';
 import type { Activity } from './monitorData';
+import { siteService } from '../services/siteService';
+import type { Site } from '../types';
 
 export function ProgressPanel({ tasks }: { tasks: Task[] }) {
   const [site, setSite] = useState('All');
+  const [sites, setSites] = useState<Site[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
+  const [sitesError, setSitesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    siteService
+      .getSites('', 'All', 1, 100)
+      .then((res) => {
+        if (isCancelled) return;
+        setSites(res.items ?? []);
+        setSitesError(null);
+        setIsLoadingSites(false);
+      })
+      .catch(() => {
+        if (isCancelled) return;
+        setSites([]);
+        setSitesError('Could not load sites. Ensure the backend API is running.');
+        setIsLoadingSites(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const counts = [
     { label: 'Assigned', value: tasks.filter((t) => t.status === 'Assigned').length },
@@ -13,7 +41,9 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
     { label: 'Complete', value: tasks.filter((t) => t.status === 'Complete').length },
   ];
 
-  const shown = workers.filter((w) => site === 'All' || w.site === site);
+  const shown = workers.filter(
+    (w) => site === 'All' || w.site.toLowerCase() === site.toLowerCase(),
+  );
   const count = (a: Activity) => shown.filter((w) => w.status === a).length;
 
   return (
@@ -36,28 +66,46 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
             </tr>
           </thead>
           <tbody>
-            {siteProgress.map((s) => {
-              const pct = Math.round((s.completed / s.total) * 100);
-              return (
-                <tr key={s.site}>
-                  <td>
-                    <div className="task-title">{s.site} site</div>
-                    <div className="task-code">{s.locations} locations</div>
-                  </td>
-                  <td>{s.supervisor}</td>
-                  <td>
-                    <div>{s.completed} of {s.total}</div>
-                    <div className="bar"><div className="bar-fill" style={{ width: `${pct}%` }} /></div>
-                  </td>
-                  <td>
-                    {s.openAlerts > 0
-                      ? <span className="link-btn">{s.openAlerts} open alerts</span>
-                      : <span className="muted">No alerts</span>}
-                  </td>
-                  <td>{s.recordsReceived}</td>
-                </tr>
-              );
-            })}
+            {isLoadingSites ? (
+              <tr>
+                <td colSpan={5} className="muted">Loading sites…</td>
+              </tr>
+            ) : sites.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="muted">
+                  {sitesError ?? 'No sites registered yet.'}
+                </td>
+              </tr>
+            ) : (
+              sites.map((s) => {
+                const siteTasks = tasks.filter(
+                  (t) => t.site.toLowerCase() === s.name.toLowerCase(),
+                );
+                const completed = siteTasks.filter((t) => t.status === 'Complete').length;
+                const total = siteTasks.length;
+                const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+                return (
+                  <tr key={s.id}>
+                    <td>
+                      <div className="task-title">{s.name}</div>
+                      <div className="task-code">
+                        {s.locations} {s.locations === 1 ? 'location' : 'locations'}
+                      </div>
+                    </td>
+                    <td>{s.supervisor || 'Unassigned'}</td>
+                    <td>
+                      <div>{completed} of {total}</div>
+                      <div className="bar"><div className="bar-fill" style={{ width: `${pct}%` }} /></div>
+                    </td>
+                    <td>
+                      <span className="muted">No alerts</span>
+                    </td>
+                    <td>0</td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
@@ -66,8 +114,10 @@ export function ProgressPanel({ tasks }: { tasks: Task[] }) {
         <h2 className="section-title">Worker activity</h2>
         <select className="worker-filter" value={site} onChange={(e) => setSite(e.target.value)}>
           <option value="All">All sites</option>
-          {siteProgress.map((s) => (
-            <option key={s.site} value={s.site}>{s.site} site</option>
+          {sites.map((s) => (
+            <option key={s.id} value={s.name}>
+              {s.name.toLowerCase().endsWith('site') ? s.name : `${s.name} site`}
+            </option>
           ))}
         </select>
       </div>
