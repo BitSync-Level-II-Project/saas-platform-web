@@ -16,8 +16,9 @@ import "./TaskModule.css";
 import siteTraceLogo from "./assets/SiteTrace-logo.svg";
 import { TemplatesModule } from "./components/TemplateModule";
 import { CollectedDataPage } from "./components/collected-data/CollectedDataPage";
-import { sampleCollectedRecords } from "./components/collected-data/sampleCollectedRecords";
-import type { ReviewDecision } from "./components/collected-data/collectedDataTypes";import "./ModuleCompletion.css";
+import type { CollectedRecordSummary } from "./components/collected-data/collectedDataTypes";
+import { listSubmissions } from "./services/submissionsApi";
+import "./ModuleCompletion.css";
 
 // Deemantha's Site Module (Module 2)
 import "./SiteModule.css";
@@ -109,8 +110,47 @@ function Shell() {
   const [selectedAlertId, setSelectedAlertId] = useState<string>("");
   const [editingRuleId, setEditingRuleId] = useState<string | undefined>(undefined);
 
-  // Collected data module
-  const [records, setRecords] = useState(sampleCollectedRecords);
+  // Collected data module (Live PostgreSQL API)
+  const [recordsRefresh, setRecordsRefresh] = useState(0);
+  const [recordsResult, setRecordsResult] = useState<{
+    key: string;
+    items: CollectedRecordSummary[];
+    error: string | null;
+  }>({ key: "", items: [], error: null });
+
+  const recordsRequestKey =
+    page === "collected" ? `collected:${recordsRefresh}` : "";
+  const isLoadingRecords =
+    page === "collected" && recordsResult.key !== recordsRequestKey;
+  const records = isLoadingRecords ? [] : recordsResult.items;
+  const recordsError = isLoadingRecords ? null : recordsResult.error;
+
+  useEffect(() => {
+    if (page !== "collected") return;
+    const controller = new AbortController();
+    const requestKey = `collected:${recordsRefresh}`;
+
+    listSubmissions(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setRecordsResult({ key: requestKey, items, error: null });
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setRecordsResult({
+            key: requestKey,
+            items: [],
+            error:
+              err instanceof Error
+                ? err.message
+                : "Cannot connect to the API. Check that the backend is running.",
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [page, recordsRefresh]);
 
   // -------------------------------------------------------------
   // Deemantha's Site Management State (Live PostgreSQL API)
@@ -343,22 +383,6 @@ function Shell() {
     addEvent(id, "Reassigned", `Reassigned to ${worker}`);
   };
 
-  async function reviewRecord(
-    id: string,
-    reviewStatus: ReviewDecision,
-    reviewNote: string,
-  ): Promise<void> {
-    const reviewedAt = new Date().toISOString();
-
-    setRecords((current) =>
-      current.map((record) =>
-        record.id === id && record.reviewStatus === "pending"
-          ? { ...record, reviewStatus, reviewNote, reviewedAt }
-          : record,
-      ),
-    );
-  }
-
   // Alerts module navigation (respects Template editor unsaved-change lock)
   const alertsNav: Nav = {
     openAlerts: (tab) => {
@@ -516,7 +540,12 @@ function Shell() {
 
             {/* TAB 2: COLLECTED DATA */}
             {page === "collected" && (
-              <CollectedDataPage records={records} onReview={reviewRecord} />
+              <CollectedDataPage
+                records={records}
+                loading={isLoadingRecords}
+                error={recordsError}
+                onRefresh={() => setRecordsRefresh((n) => n + 1)}
+              />
             )}
 
             {/* TAB 3: SITES MODULE (Module 2) */}
