@@ -13,7 +13,7 @@ interface QuickAssignTemplateModalProps {
 }
 
 const DEMO_ASSIGNEE_TYPE = 'WORKER' as const;
-const DEMO_WORKER_ID = 'worker-demo-kavindu';
+const DEMO_WORKER_ID = 'demo-worker-kavindu';
 
 function todayIso(): string {
   return new Date().toLocaleDateString('en-CA');
