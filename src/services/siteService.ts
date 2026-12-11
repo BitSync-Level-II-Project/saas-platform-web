@@ -1,4 +1,4 @@
-import type { Warehouse, Location } from '../types';
+import type { Site, Location } from '../types';
 export { locationService } from './locationService';
 export type { CreateLocationInput, UpdateLocationInput } from './locationService';
 
@@ -8,29 +8,29 @@ const API_BASE_URL =
   'http://localhost:3000/api/v1';
 const LOCATIONS_STORAGE_KEY = 'sitetrace_locations';
 
-export interface PaginatedWarehousesResponse {
-  items: Warehouse[];
+export interface PaginatedSitesResponse {
+  items: Site[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
 }
 
-export interface CreateWarehouseInput {
+export interface CreateSiteInput {
   name: string;
   city: string;
   address?: string;
   supervisor?: string;
 }
 
-export const warehouseService = {
-  //Fetch warehouses directly from PostgreSQL via NestJS API
-  getWarehouses: async (
+export const siteService = {
+  // Fetch sites directly from PostgreSQL via NestJS API
+  getSites: async (
     search?: string,
     status?: string,
     page: number = 1,
     limit: number = 10,
-  ): Promise<PaginatedWarehousesResponse> => {
+  ): Promise<PaginatedSitesResponse> => {
     const params = new URLSearchParams();
     if (search && search.trim()) {
       params.append('search', search.trim());
@@ -42,26 +42,26 @@ export const warehouseService = {
     params.append('limit', limit.toString());
 
     const queryString = params.toString();
-    const url = `${API_BASE_URL}/warehouses${queryString ? `?${queryString}` : ''}`;
+    const url = `${API_BASE_URL}/sites${queryString ? `?${queryString}` : ''}`;
 
     const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`Failed to fetch warehouses (HTTP ${response.status})`);
+      throw new Error(`Failed to fetch sites (HTTP ${response.status})`);
     }
 
     const data = await response.json();
     return {
-      ...(data as PaginatedWarehousesResponse),
-      items: (data.items as Warehouse[]).map((w) => ({
-        ...w,
-        locations: w.locations ?? 0,
+      ...(data as PaginatedSitesResponse),
+      items: (data.items as Site[]).map((s) => ({
+        ...s,
+        locations: s.locations ?? 0,
       })),
     };
   },
 
-  // Register a new warehouse directly to PostgreSQL via POST
-  addWarehouse: async (input: CreateWarehouseInput): Promise<Warehouse> => {
-    const response = await fetch(`${API_BASE_URL}/warehouses`, {
+  // Register a new site directly to PostgreSQL via POST
+  addSite: async (input: CreateSiteInput): Promise<Site> => {
+    const response = await fetch(`${API_BASE_URL}/sites`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -77,45 +77,45 @@ export const warehouseService = {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || 'Failed to create warehouse');
+      throw new Error(errorData.message || 'Failed to create site');
     }
 
-    return (await response.json()) as Warehouse;
+    return (await response.json()) as Site;
   },
 
-  // Delete a warehouse directly from PostgreSQL via DELETE
-  deleteWarehouse: async (id: string): Promise<void> => {
-    const response = await fetch(`${API_BASE_URL}/warehouses/${id}`, {
+  // Delete a site directly from PostgreSQL via DELETE
+  deleteSite: async (id: string): Promise<void> => {
+    const response = await fetch(`${API_BASE_URL}/sites/${id}`, {
       method: 'DELETE',
     });
     if (!response.ok) {
-      throw new Error(`Failed to delete warehouse (HTTP ${response.status})`);
+      throw new Error(`Failed to delete site (HTTP ${response.status})`);
     }
   },
 
-  // Update warehouse details or toggle status via PATCH
-  updateWarehouse: async (
+  // Update site details or toggle status via PATCH
+  updateSite: async (
     id: string,
-    data: Partial<Warehouse>,
-  ): Promise<Warehouse> => {
-    const response = await fetch(`${API_BASE_URL}/warehouses/${id}`, {
+    data: Partial<Site>,
+  ): Promise<Site> => {
+    const response = await fetch(`${API_BASE_URL}/sites/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`Failed to update warehouse (HTTP ${response.status})`);
+      throw new Error(`Failed to update site (HTTP ${response.status})`);
     }
-    return (await response.json()) as Warehouse;
+    return (await response.json()) as Site;
   },
 
-  //  Locations queries (clean, starts empty until Locations backend phase)
-  getLocations: (warehouseId: string): Location[] => {
+  // Local fallback location helpers
+  getLocations: (siteId: string): Location[] => {
     const saved = localStorage.getItem(LOCATIONS_STORAGE_KEY);
     if (!saved) return [];
     try {
       const allLocations = JSON.parse(saved) as Location[];
-      return allLocations.filter((loc) => loc.warehouseId === warehouseId);
+      return allLocations.filter((loc) => loc.siteId === siteId);
     } catch {
       return [];
     }
@@ -134,7 +134,7 @@ export const warehouseService = {
     const updatedAll = [newLocation, ...allLocations];
     localStorage.setItem(LOCATIONS_STORAGE_KEY, JSON.stringify(updatedAll));
     return updatedAll.filter(
-      (loc) => loc.warehouseId === newLocation.warehouseId,
+      (loc) => loc.siteId === newLocation.siteId,
     );
   },
 };

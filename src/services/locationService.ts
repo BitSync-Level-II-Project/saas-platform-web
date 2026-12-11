@@ -18,10 +18,10 @@ export interface UpdateLocationInput {
 }
 
 export const locationService = {
-  // 1. Fetch all locations for a given warehouse from the NestJS API
-  getLocations: async (warehouseId: string): Promise<Location[]> => {
+  // 1. Fetch all locations for a given site from the NestJS API
+  getLocations: async (siteId: string): Promise<Location[]> => {
     const response = await fetch(
-      `${API_BASE_URL}/warehouses/${warehouseId}/locations`,
+      `${API_BASE_URL}/sites/${siteId}/locations`,
     );
 
     if (!response.ok) {
@@ -40,13 +40,13 @@ export const locationService = {
     }));
   },
 
-  // 2. Create a new location under a warehouse
+  // 2. Create a new location under a site
   createLocation: async (
-    warehouseId: string,
+    siteId: string,
     input: CreateLocationInput,
   ): Promise<Location> => {
     const response = await fetch(
-      `${API_BASE_URL}/warehouses/${warehouseId}/locations`,
+      `${API_BASE_URL}/sites/${siteId}/locations`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -76,7 +76,7 @@ export const locationService = {
 
   // 3. Update an existing location
   updateLocation: async (
-    warehouseId: string,
+    siteId: string,
     id: string,
     input: UpdateLocationInput,
   ): Promise<Location> => {
@@ -91,7 +91,7 @@ export const locationService = {
     if (input.status !== undefined) payload.status = input.status;
 
     const response = await fetch(
-      `${API_BASE_URL}/warehouses/${warehouseId}/locations/${id}`,
+      `${API_BASE_URL}/sites/${siteId}/locations/${id}`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -117,11 +117,11 @@ export const locationService = {
 
   // 4. Delete a location
   deleteLocation: async (
-    warehouseId: string,
+    siteId: string,
     id: string,
   ): Promise<void> => {
     const response = await fetch(
-      `${API_BASE_URL}/warehouses/${warehouseId}/locations/${id}`,
+      `${API_BASE_URL}/sites/${siteId}/locations/${id}`,
       {
         method: 'DELETE',
       },

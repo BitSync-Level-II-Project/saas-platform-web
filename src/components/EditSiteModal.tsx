@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import type { Warehouse } from '../types';
+import type { Site } from '../types';
 
-interface EditWarehouseModalProps {
+interface EditSiteModalProps {
   isOpen: boolean;
-  warehouse: Warehouse;
+  site: Site;
   onClose: () => void;
-  onUpdateWarehouse: (
+  onUpdateSite: (
     id: string,
     updatedData: {
       name: string;
@@ -16,21 +16,21 @@ interface EditWarehouseModalProps {
       status: 'Active' | 'Inactive';
     },
   ) => Promise<void>;
-  onDeleteWarehouse?: (warehouse: Warehouse) => void;
+  onDeleteSite?: (site: Site) => void;
 }
 
-export default function EditWarehouseModal({
+export default function EditSiteModal({
   isOpen,
-  warehouse,
+  site,
   onClose,
-  onUpdateWarehouse,
-  onDeleteWarehouse,
-}: EditWarehouseModalProps) {
-  const [name, setName] = useState(warehouse.name);
-  const [city, setCity] = useState(warehouse.city);
-  const [address, setAddress] = useState(warehouse.address || '');
-  const [supervisor, setSupervisor] = useState(warehouse.supervisor);
-  const [status, setStatus] = useState<'Active' | 'Inactive'>(warehouse.status);
+  onUpdateSite,
+  onDeleteSite,
+}: EditSiteModalProps) {
+  const [name, setName] = useState(site.name);
+  const [city, setCity] = useState(site.city);
+  const [address, setAddress] = useState(site.address || '');
+  const [supervisor, setSupervisor] = useState(site.supervisor);
+  const [status, setStatus] = useState<'Active' | 'Inactive'>(site.status);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -58,14 +58,14 @@ export default function EditWarehouseModal({
     const trimmedCity = city.trim();
 
     if (!trimmedName || !trimmedCity) {
-      setErrorMessage('Please fill in both the warehouse name and city.');
+      setErrorMessage('Please fill in both the site name and city.');
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      await onUpdateWarehouse(warehouse.id, {
+      await onUpdateSite(site.id, {
         name: trimmedName,
         city: trimmedCity,
         address: address.trim(),
@@ -79,7 +79,7 @@ export default function EditWarehouseModal({
       const msg =
         err instanceof Error
           ? err.message
-          : 'Failed to update warehouse. Please try again.';
+          : 'Failed to update site. Please try again.';
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
@@ -88,22 +88,22 @@ export default function EditWarehouseModal({
 
   return (
     <div
-      className="warehouse-modal modal-overlay"
+      className="site-modal modal-overlay"
       onClick={() => !isSubmitting && onClose()}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="edit-warehouse-title"
+      aria-labelledby="edit-site-title"
     >
       {/* Modal Box */}
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="modal-header">
           <div>
-            <h2 id="edit-warehouse-title" className="modal-title">
-              Edit warehouse
+            <h2 id="edit-site-title" className="modal-title">
+              Edit site
             </h2>
             <p className="modal-subtitle">
-              Update warehouse information or change its active status.
+              Update site information or change its active status.
             </p>
           </div>
           <button
@@ -126,13 +126,13 @@ export default function EditWarehouseModal({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="modal-form">
-          {/* Warehouse Name */}
+          {/* Site Name */}
           <div className="form-group">
-            <label className="form-label" htmlFor="edit-warehouse-name">
-              Warehouse name
+            <label className="form-label" htmlFor="edit-site-name">
+              Site name
             </label>
             <input
-              id="edit-warehouse-name"
+              id="edit-site-name"
               type="text"
               className="form-input"
               value={name}
@@ -144,11 +144,11 @@ export default function EditWarehouseModal({
 
           {/* City / Area */}
           <div className="form-group">
-            <label className="form-label" htmlFor="edit-warehouse-city">
+            <label className="form-label" htmlFor="edit-site-city">
               City / area
             </label>
             <input
-              id="edit-warehouse-city"
+              id="edit-site-city"
               type="text"
               className="form-input"
               value={city}
@@ -160,11 +160,11 @@ export default function EditWarehouseModal({
 
           {/* Address (Optional) */}
           <div className="form-group">
-            <label className="form-label" htmlFor="edit-warehouse-address">
+            <label className="form-label" htmlFor="edit-site-address">
               Address (optional)
             </label>
             <input
-              id="edit-warehouse-address"
+              id="edit-site-address"
               type="text"
               className="form-input"
               value={address}
@@ -175,11 +175,11 @@ export default function EditWarehouseModal({
 
           {/* Supervisor Selection */}
           <div className="form-group">
-            <label className="form-label" htmlFor="edit-warehouse-supervisor">
+            <label className="form-label" htmlFor="edit-site-supervisor">
               Supervisor (optional)
             </label>
             <select
-              id="edit-warehouse-supervisor"
+              id="edit-site-supervisor"
               className="form-select"
               value={supervisor}
               onChange={(e) => setSupervisor(e.target.value)}
@@ -194,11 +194,11 @@ export default function EditWarehouseModal({
 
           {/* Status Selection */}
           <div className="form-group">
-            <label className="form-label" htmlFor="edit-warehouse-status">
-              Warehouse status
+            <label className="form-label" htmlFor="edit-site-status">
+              Site status
             </label>
             <select
-              id="edit-warehouse-status"
+              id="edit-site-status"
               className="form-select"
               value={status}
               onChange={(e) =>
@@ -216,14 +216,14 @@ export default function EditWarehouseModal({
             className="modal-actions"
             style={{ justifyContent: 'space-between' }}
           >
-            {onDeleteWarehouse ? (
+            {onDeleteSite ? (
               <button
                 type="button"
                 className="btn-delete-link"
                 disabled={isSubmitting}
                 onClick={() => {
                   onClose();
-                  onDeleteWarehouse(warehouse);
+                  onDeleteSite(site);
                 }}
               >
                 Delete

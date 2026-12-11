@@ -19,6 +19,7 @@ import type {
   TemplateField,
 } from "./templateTypes";
 import { CreateTemplatePage } from "./CreateTemplatePage";
+import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { TemplatePreviewModal } from "./TemplatePreviewModal";
 import { TemplateTable } from "./TemplateTable";
 
@@ -43,7 +44,7 @@ function toEditorDraft(template: ApiTemplateDetail): SavedTemplateDraft {
     id: template.id,
     schemaVersion: 1,
     status: template.status,
-    details: template.details,
+    details: normalizeTemplateDetails(template.details),
     fields: template.fields,
     savedAt: template.updatedAt,
   };
@@ -222,7 +223,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
   return (
     <section className="templates-page" aria-labelledby="templates-title">
       <h1 id="templates-title">Templates</h1>
-      <p>Reusable forms for your warehouses.</p>
+      <p>Reusable forms for your sites.</p>
 
       <form
         className="template-toolbar tm-toolbar"
@@ -316,7 +317,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
             id: template.id,
             name: template.details.name,
             updated: new Date(template.updatedAt).toLocaleString(),
-            warehouse: template.details.warehouse || "Not selected",
+            site: normalizeTemplateDetails(template.details).site || "Not selected",
             fields: template.fieldCount,
             status: template.status,
             canContinue: template.status === "draft",

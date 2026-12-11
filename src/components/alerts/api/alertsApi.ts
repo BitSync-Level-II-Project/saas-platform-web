@@ -14,7 +14,7 @@ type RuleQuery = mock.RuleQuery
 type AlertQuery = mock.AlertQuery
 type AuditQuery = mock.AuditQuery
 
-// Warehouses, devices and templates belong to other modules. Point this at their endpoints when merged.
+// Sites, devices and templates belong to other modules. Point this at their endpoints when merged.
 export const getReference = (): Promise<Reference> =>
   USE_MOCK ? mockCall(mock.getReference) : request('GET', '/reference')
 

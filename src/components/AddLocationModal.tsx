@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import type { Warehouse } from '../types';
+import type { Site } from '../types';
 
 interface AddLocationModalProps {
   isOpen: boolean;
-  warehouse: Warehouse;
+  site: Site;
   onClose: () => void;
   onAddLocation: (data: {
     name: string;
@@ -14,7 +14,7 @@ interface AddLocationModalProps {
 
 export default function AddLocationModal({
   isOpen,
-  warehouse,
+  site,
   onClose,
   onAddLocation,
 }: AddLocationModalProps) {
@@ -62,13 +62,13 @@ export default function AddLocationModal({
   };
 
   return (
-    <div className="warehouse-modal modal-overlay" onClick={handleClose}>
+    <div className="site-modal modal-overlay" onClick={handleClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="modal-header">
           <div>
             <h2 className="modal-title">Add location</h2>
-            <p className="modal-subtitle">{warehouse.name}</p>
+            <p className="modal-subtitle">{site.name}</p>
           </div>
           <button
             className="modal-close-btn"

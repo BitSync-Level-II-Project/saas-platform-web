@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Bell,
+  Building2,
   ChartNoAxesColumn,
   ClipboardList,
   FileText,
@@ -9,7 +10,6 @@ import {
   House,
   LogOut,
   UsersRound,
-  Warehouse as WarehouseIcon,
 } from "lucide-react";
 import "./App.css";
 import "./TaskModule.css";
@@ -19,15 +19,15 @@ import { CollectedDataPage } from "./components/collected-data/CollectedDataPage
 import { sampleCollectedRecords } from "./components/collected-data/sampleCollectedRecords";
 import type { ReviewDecision } from "./components/collected-data/collectedDataTypes";import "./ModuleCompletion.css";
 
-// Deemantha's Warehouse Module (Module 2)
-import "./WarehouseModule.css";
-import WarehouseFilters from "./components/WarehouseFilters";
-import WarehouseTable from "./components/WarehouseTable";
-import WarehouseDetail from "./components/WarehouseDetail";
-import AddWarehouseModal from "./components/AddWarehouseModal";
+// Deemantha's Site Module (Module 2)
+import "./SiteModule.css";
+import SiteFilters from "./components/SiteFilters";
+import SiteTable from "./components/SiteTable";
+import SiteDetail from "./components/SiteDetail";
+import AddSiteModal from "./components/AddSiteModal";
 import ConfirmDeleteModal from "./components/ConfirmDeleteModal";
-import { warehouseService } from "./services/warehouseService";
-import type { Warehouse } from "./types";
+import { siteService } from "./services/siteService";
+import type { Site } from "./types";
 
 // Task Management Module (Module 4)
 import { OverviewPage } from "./components/OverviewPage";
@@ -60,7 +60,7 @@ import { useSessionUser } from "./components/alerts/session";
 type Page =
   | "overview"
   | "supervisors"
-  | "warehouses"
+  | "sites"
   | "templates"
   | "tasks"
   | "create"
@@ -75,7 +75,7 @@ type Page =
 const menuItems = [
   { label: "Overview", icon: House },
   { label: "Supervisors", icon: UsersRound },
-  { label: "Warehouses", icon: WarehouseIcon },
+  { label: "Sites", icon: Building2 },
   { label: "Templates", icon: FileText },
   { label: "Tasks", icon: ClipboardList },
   { label: "Collected data", icon: ChartNoAxesColumn },
@@ -86,7 +86,7 @@ const menuItems = [
 const PAGE_OF: Record<string, Page> = {
   Overview: "overview",
   Supervisors: "supervisors",
-  Warehouses: "warehouses",
+  Sites: "sites",
   Templates: "templates",
   Tasks: "tasks",
   "Collected data": "collected",
@@ -99,7 +99,7 @@ const queryClient = new QueryClient({
 });
 
 function Shell() {
-  const [page, setPage] = useState<Page>("warehouses");
+  const [page, setPage] = useState<Page>("sites");
   const [taskId, setTaskId] = useState<string | null>(null);
   const [isTemplateEditing, setIsTemplateEditing] = useState(false);
 
@@ -113,48 +113,46 @@ function Shell() {
   const [records, setRecords] = useState(sampleCollectedRecords);
 
   // -------------------------------------------------------------
-  // Deemantha's Warehouse Management State (Live PostgreSQL API)
+  // Deemantha's Site Management State (Live PostgreSQL API)
   // -------------------------------------------------------------
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
-  const [isLoadingWarehouses, setIsLoadingWarehouses] = useState(true);
-  const [warehouseError, setWarehouseError] = useState<string | null>(null);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
+  const [siteError, setSiteError] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(
-    null,
-  );
-  const [warehouseSearchTerm, setWarehouseSearchTerm] = useState("");
-  const [warehouseStatusFilter, setWarehouseStatusFilter] = useState("All");
-  const [warehousePage, setWarehousePage] = useState(1);
-  const [warehouseLimit] = useState(10);
-  const [warehouseTotal, setWarehouseTotal] = useState(0);
-  const [warehouseTotalPages, setWarehouseTotalPages] = useState(1);
-  const [isAddWarehouseModalOpen, setIsAddWarehouseModalOpen] = useState(false);
-  const [warehouseToDelete, setWarehouseToDelete] = useState<Warehouse | null>(null);
-  const [isDeletingWarehouse, setIsDeletingWarehouse] = useState(false);
-  const [deleteWarehouseError, setDeleteWarehouseError] = useState<string | null>(null);
+  const [selectedSite, setSelectedSite] = useState<Site | null>(null);
+  const [siteSearchTerm, setSiteSearchTerm] = useState("");
+  const [siteStatusFilter, setSiteStatusFilter] = useState("All");
+  const [sitePage, setSitePage] = useState(1);
+  const [siteLimit] = useState(10);
+  const [siteTotal, setSiteTotal] = useState(0);
+  const [siteTotalPages, setSiteTotalPages] = useState(1);
+  const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
+  const [siteToDelete, setSiteToDelete] = useState<Site | null>(null);
+  const [isDeletingSite, setIsDeletingSite] = useState(false);
+  const [deleteSiteError, setDeleteSiteError] = useState<string | null>(null);
 
   useEffect(() => {
     let isCancelled = false;
 
-    warehouseService
-      .getWarehouses(
-        warehouseSearchTerm,
-        warehouseStatusFilter,
-        warehousePage,
-        warehouseLimit,
+    siteService
+      .getSites(
+        siteSearchTerm,
+        siteStatusFilter,
+        sitePage,
+        siteLimit,
       )
       .then((data) => {
         if (!isCancelled) {
-          if (data.total > 0 && warehousePage > data.totalPages) {
-            setWarehousePage(data.totalPages);
+          if (data.total > 0 && sitePage > data.totalPages) {
+            setSitePage(data.totalPages);
             return;
           }
-          setWarehouses(data.items);
-          setWarehouseTotal(data.total);
-          setWarehouseTotalPages(data.totalPages);
-          setWarehouseError(null);
-          setIsLoadingWarehouses(false);
+          setSites(data.items);
+          setSiteTotal(data.total);
+          setSiteTotalPages(data.totalPages);
+          setSiteError(null);
+          setIsLoadingSites(false);
         }
       })
       .catch((err: unknown) => {
@@ -163,11 +161,11 @@ function Shell() {
             err instanceof Error
               ? err.message
               : "Failed to connect to backend API";
-          setWarehouseError(msg);
-          setWarehouses([]);
-          setWarehouseTotal(0);
-          setWarehouseTotalPages(1);
-          setIsLoadingWarehouses(false);
+          setSiteError(msg);
+          setSites([]);
+          setSiteTotal(0);
+          setSiteTotalPages(1);
+          setIsLoadingSites(false);
         }
       });
 
@@ -175,10 +173,10 @@ function Shell() {
       isCancelled = true;
     };
   }, [
-    warehouseSearchTerm,
-    warehouseStatusFilter,
-    warehousePage,
-    warehouseLimit,
+    siteSearchTerm,
+    siteStatusFilter,
+    sitePage,
+    siteLimit,
     refreshTrigger,
   ]);
 
@@ -186,43 +184,43 @@ function Shell() {
     setRefreshTrigger((prev) => prev + 1);
   };
 
-  const handleAddWarehouse = async (newWarehouseData: {
+  const handleAddSite = async (newSiteData: {
     name: string;
     city: string;
     address?: string;
     supervisor: string;
   }) => {
-    await warehouseService.addWarehouse(newWarehouseData);
+    await siteService.addSite(newSiteData);
     triggerRefresh();
   };
 
-  const handleDeleteWarehouse = (warehouse: Warehouse) => {
-    setDeleteWarehouseError(null);
-    setWarehouseToDelete(warehouse);
+  const handleDeleteSite = (site: Site) => {
+    setDeleteSiteError(null);
+    setSiteToDelete(site);
   };
 
-  const handleConfirmDeleteWarehouse = async () => {
-    if (!warehouseToDelete) return;
-    setIsDeletingWarehouse(true);
-    setDeleteWarehouseError(null);
+  const handleConfirmDeleteSite = async () => {
+    if (!siteToDelete) return;
+    setIsDeletingSite(true);
+    setDeleteSiteError(null);
 
     try {
-      await warehouseService.deleteWarehouse(warehouseToDelete.id);
-      if (selectedWarehouse && selectedWarehouse.id === warehouseToDelete.id) {
-        setSelectedWarehouse(null);
+      await siteService.deleteSite(siteToDelete.id);
+      if (selectedSite && selectedSite.id === siteToDelete.id) {
+        setSelectedSite(null);
       }
-      setWarehouseToDelete(null);
-      if (warehouses.length === 1 && warehousePage > 1) {
-        setWarehousePage((prev) => Math.max(1, prev - 1));
+      setSiteToDelete(null);
+      if (sites.length === 1 && sitePage > 1) {
+        setSitePage((prev) => Math.max(1, prev - 1));
       } else {
         triggerRefresh();
       }
     } catch (err: unknown) {
-      setDeleteWarehouseError(
-        err instanceof Error ? err.message : "Failed to delete warehouse",
+      setDeleteSiteError(
+        err instanceof Error ? err.message : "Failed to delete site",
       );
     } finally {
-      setIsDeletingWarehouse(false);
+      setIsDeletingSite(false);
     }
   };
 
@@ -444,8 +442,8 @@ function Shell() {
                     aria-current={isActive ? "page" : undefined}
                     disabled={isTemplateEditing || isAuditRestricted}
                     onClick={() => {
-                      if (target === "warehouses") {
-                        setSelectedWarehouse(null);
+                      if (target === "sites") {
+                        setSelectedSite(null);
                       }
                       if (target === "alerts") {
                         setAlertsTab(undefined);
@@ -521,47 +519,47 @@ function Shell() {
               <CollectedDataPage records={records} onReview={reviewRecord} />
             )}
 
-            {/* TAB 3: WAREHOUSES MODULE (Module 2) */}
-            {page === "warehouses" && (
+            {/* TAB 3: SITES MODULE (Module 2) */}
+            {page === "sites" && (
               <>
-                {selectedWarehouse ? (
-                  <WarehouseDetail
-                    warehouse={selectedWarehouse}
+                {selectedSite ? (
+                  <SiteDetail
+                    site={selectedSite}
                     onBack={() => {
-                      setSelectedWarehouse(null);
+                      setSelectedSite(null);
                       triggerRefresh();
                     }}
                     onLocationAdded={triggerRefresh}
-                    onWarehouseUpdated={(updated) => {
-                      setSelectedWarehouse(updated);
+                    onSiteUpdated={(updated) => {
+                      setSelectedSite(updated);
                       triggerRefresh();
                     }}
-                    onDeleteWarehouse={handleDeleteWarehouse}
+                    onDeleteSite={handleDeleteSite}
                   />
                 ) : (
-                  <section className="warehouses-section">
+                  <section className="sites-section">
                     <header className="page-header">
-                      <h1 className="page-title">Warehouses</h1>
+                      <h1 className="page-title">Sites</h1>
                       <p className="page-subtitle">
-                        Manage warehouses and their locations.
+                        Manage sites and their locations.
                       </p>
                     </header>
 
-                    <WarehouseFilters
-                      searchTerm={warehouseSearchTerm}
+                    <SiteFilters
+                      searchTerm={siteSearchTerm}
                       onSearchChange={(term) => {
-                        setWarehouseSearchTerm(term);
-                        setWarehousePage(1);
+                        setSiteSearchTerm(term);
+                        setSitePage(1);
                       }}
-                      statusFilter={warehouseStatusFilter}
+                      statusFilter={siteStatusFilter}
                       onStatusChange={(status) => {
-                        setWarehouseStatusFilter(status);
-                        setWarehousePage(1);
+                        setSiteStatusFilter(status);
+                        setSitePage(1);
                       }}
-                      onAddClick={() => setIsAddWarehouseModalOpen(true)}
+                      onAddClick={() => setIsAddSiteModalOpen(true)}
                     />
 
-                    {warehouseError && (
+                    {siteError && (
                       <div
                         style={{
                           backgroundColor: "#FEE2E2",
@@ -572,12 +570,12 @@ function Shell() {
                           fontSize: "14px",
                         }}
                       >
-                        ⚠️ <strong>Backend Offline:</strong> {warehouseError}.
+                        ⚠️ <strong>Backend Offline:</strong> {siteError}.
                         Ensure backend is running (<code>npm run start:dev</code>).
                       </div>
                     )}
 
-                    {isLoadingWarehouses && warehouses.length === 0 ? (
+                    {isLoadingSites && sites.length === 0 ? (
                       <div
                         style={{
                           padding: "40px",
@@ -585,43 +583,41 @@ function Shell() {
                           color: "#6B7280",
                         }}
                       >
-                        Loading warehouses from database...
+                        Loading sites from database...
                       </div>
                     ) : (
-                      <WarehouseTable
-                        warehouses={warehouses}
-                        total={warehouseTotal}
-                        currentPage={warehousePage}
-                        totalPages={warehouseTotalPages}
-                        limit={warehouseLimit}
-                        onPageChange={(p) => setWarehousePage(p)}
-                        onOpenWarehouse={(warehouse) =>
-                          setSelectedWarehouse(warehouse)
-                        }
-                        onDeleteWarehouse={handleDeleteWarehouse}
+                      <SiteTable
+                        sites={sites}
+                        total={siteTotal}
+                        currentPage={sitePage}
+                        totalPages={siteTotalPages}
+                        limit={siteLimit}
+                        onPageChange={(p) => setSitePage(p)}
+                        onOpenSite={(site) => setSelectedSite(site)}
+                        onDeleteSite={handleDeleteSite}
                       />
                     )}
 
-                    <AddWarehouseModal
-                      isOpen={isAddWarehouseModalOpen}
-                      onClose={() => setIsAddWarehouseModalOpen(false)}
-                      onAddWarehouse={handleAddWarehouse}
+                    <AddSiteModal
+                      isOpen={isAddSiteModalOpen}
+                      onClose={() => setIsAddSiteModalOpen(false)}
+                      onAddSite={handleAddSite}
                     />
                   </section>
                 )}
 
                 <ConfirmDeleteModal
-                  isOpen={warehouseToDelete !== null}
-                  title="Delete Warehouse"
-                  itemName={warehouseToDelete?.name || ""}
-                  itemType="warehouse"
-                  isDeleting={isDeletingWarehouse}
-                  errorMessage={deleteWarehouseError}
-                  onConfirm={handleConfirmDeleteWarehouse}
+                  isOpen={siteToDelete !== null}
+                  title="Delete Site"
+                  itemName={siteToDelete?.name || ""}
+                  itemType="site"
+                  isDeleting={isDeletingSite}
+                  errorMessage={deleteSiteError}
+                  onConfirm={handleConfirmDeleteSite}
                   onClose={() => {
-                    if (!isDeletingWarehouse) {
-                      setWarehouseToDelete(null);
-                      setDeleteWarehouseError(null);
+                    if (!isDeletingSite) {
+                      setSiteToDelete(null);
+                      setDeleteSiteError(null);
                     }
                   }}
                 />

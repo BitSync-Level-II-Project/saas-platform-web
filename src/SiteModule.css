@@ -1,5 +1,5 @@
 /* =========================================================
-   Warehouse Module (Module 2) Scoped Styles
+   Site Module (Module 2) Scoped Styles
    Strictly aligned with Template Creation UI Typography:
    - Font Family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif
    - Heading 1: 28px (font-weight: 600, color: #20223d)
@@ -12,9 +12,9 @@
    - Back Link: 12px (#4f46e5, font-weight: 600)
    ========================================================= */
 
-.warehouses-section,
-.warehouse-detail-view,
-.warehouse-modal {
+.sites-section,
+.site-detail-view,
+.site-modal {
   color: #20223d;
   color-scheme: light;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -22,12 +22,12 @@
 }
 
 /* ----------------- Page Header ----------------- */
-.warehouses-section .page-header {
+.sites-section .page-header {
   margin-bottom: 24px;
 }
 
-.warehouses-section .page-title,
-.warehouse-detail-view .detail-title {
+.sites-section .page-title,
+.site-detail-view .detail-title {
   margin: 0;
   color: #20223d;
   font-size: 28px;
@@ -35,15 +35,15 @@
   letter-spacing: -0.6px;
 }
 
-.warehouses-section .page-subtitle,
-.warehouse-detail-view .detail-subtitle {
+.sites-section .page-subtitle,
+.site-detail-view .detail-subtitle {
   margin: 4px 0 0 0;
   color: #727b95;
   font-size: 13px;
 }
 
 /* ----------------- Back Link (Matching Template Builder Back) ----------------- */
-.warehouse-detail-view .back-link {
+.site-detail-view .back-link {
   padding: 0;
   border: 0;
   color: #4f46e5;
@@ -58,12 +58,12 @@
   line-height: 1;
 }
 
-.warehouse-detail-view .back-link:hover {
+.site-detail-view .back-link:hover {
   text-decoration: underline;
 }
 
 /* ----------------- Detail Header & Actions ----------------- */
-.warehouse-detail-view .detail-header {
+.site-detail-view .detail-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -72,7 +72,7 @@
   flex-wrap: wrap;
 }
 
-.warehouse-detail-view .btn-outline {
+.site-detail-view .btn-outline {
   height: 38px;
   padding: 0 16px;
   border: 1px solid #dce1ed;
@@ -86,22 +86,22 @@
   transition: background 0.15s ease;
 }
 
-.warehouse-detail-view .btn-outline:hover {
+.site-detail-view .btn-outline:hover {
   background: #f5f6fa;
 }
 
 /* ----------------- Tabs Bar ----------------- */
-.warehouse-detail-view .detail-tabs-bar {
+.site-detail-view .detail-tabs-bar {
   margin-bottom: 20px;
   border-bottom: 1px solid #dce1ed;
 }
 
-.warehouse-detail-view .detail-tabs {
+.site-detail-view .detail-tabs {
   display: flex;
   gap: 16px;
 }
 
-.warehouse-detail-view .tab-item {
+.site-detail-view .tab-item {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -115,16 +115,16 @@
   transition: color 0.15s ease;
 }
 
-.warehouse-detail-view .tab-item:hover {
+.site-detail-view .tab-item:hover {
   color: #20223d;
 }
 
-.warehouse-detail-view .tab-item.active {
+.site-detail-view .tab-item.active {
   color: #4f46e5;
   border-bottom-color: #4f46e5;
 }
 
-.warehouse-detail-view .detail-action-bar {
+.site-detail-view .detail-action-bar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -132,7 +132,7 @@
 }
 
 /* ----------------- Filter Bar Styles ----------------- */
-.warehouses-section .filter-bar {
+.sites-section .filter-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -141,13 +141,13 @@
   flex-wrap: wrap;
 }
 
-.warehouses-section .filter-left {
+.sites-section .filter-left {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.warehouses-section .search-input {
+.sites-section .search-input {
   height: 41px;
   width: 300px;
   padding: 0 12px;
@@ -161,17 +161,17 @@
   transition: border-color 0.15s ease;
 }
 
-.warehouses-section .search-input::placeholder {
+.sites-section .search-input::placeholder {
   color: #717995;
 }
 
-.warehouses-section .search-input:focus {
+.sites-section .search-input:focus {
   border-color: #4f46e5;
   outline: 2px solid #4f46e5;
   outline-offset: 1px;
 }
 
-.warehouses-section .status-select {
+.sites-section .status-select {
   height: 41px;
   width: 170px;
   padding: 0 12px;
@@ -185,15 +185,15 @@
   outline: none;
 }
 
-.warehouses-section .status-select:focus {
+.sites-section .status-select:focus {
   border-color: #4f46e5;
   outline: 2px solid #4f46e5;
   outline-offset: 1px;
 }
 
-.warehouses-section .btn-primary,
-.warehouse-detail-view .btn-primary,
-.warehouse-modal .btn-primary {
+.sites-section .btn-primary,
+.site-detail-view .btn-primary,
+.site-modal .btn-primary {
   height: 40px;
   padding: 0 18px;
   border: 0;
@@ -210,38 +210,38 @@
   justify-content: center;
 }
 
-.warehouses-section .btn-primary:hover,
-.warehouse-detail-view .btn-primary:hover,
-.warehouse-modal .btn-primary:hover {
+.sites-section .btn-primary:hover,
+.site-detail-view .btn-primary:hover,
+.site-modal .btn-primary:hover {
   background-color: #4338ca;
 }
 
-.warehouses-section .btn-primary:disabled,
-.warehouse-detail-view .btn-primary:disabled,
-.warehouse-modal .btn-primary:disabled {
+.sites-section .btn-primary:disabled,
+.site-detail-view .btn-primary:disabled,
+.site-modal .btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 /* ----------------- Table & Container ----------------- */
-.warehouses-section .table-container,
-.warehouse-detail-view .table-container {
+.sites-section .table-container,
+.site-detail-view .table-container {
   background-color: #ffffff;
   border: 1px solid #dce1ed;
   border-radius: 10px;
   overflow: hidden;
 }
 
-.warehouses-section .warehouse-table,
-.warehouse-detail-view .warehouse-table {
+.sites-section .site-table,
+.site-detail-view .site-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
   font-size: 13px;
 }
 
-.warehouses-section .table-th,
-.warehouse-detail-view .table-th {
+.sites-section .table-th,
+.site-detail-view .table-th {
   padding: 12px 18px;
   font-size: 12px;
   font-weight: 600;
@@ -250,57 +250,57 @@
   background-color: #ffffff;
 }
 
-.warehouses-section .table-row,
-.warehouse-detail-view .table-row {
+.sites-section .table-row,
+.site-detail-view .table-row {
   border-bottom: 1px solid #dce1ed;
   transition: background-color 0.15s ease;
 }
 
-.warehouses-section .table-row:hover,
-.warehouse-detail-view .table-row:hover {
+.sites-section .table-row:hover,
+.site-detail-view .table-row:hover {
   background-color: #f9fafb;
 }
 
-.warehouses-section .table-td,
-.warehouse-detail-view .table-td {
+.sites-section .table-td,
+.site-detail-view .table-td {
   padding: 14px 18px;
   font-size: 13px;
   color: #20223d;
   vertical-align: middle;
 }
 
-.warehouses-section .warehouse-name,
-.warehouse-detail-view .location-name {
+.sites-section .site-name,
+.site-detail-view .location-name {
   font-weight: 600;
   color: #20223d;
   font-size: 13px;
 }
 
-.warehouses-section .warehouse-city,
-.warehouse-detail-view .location-desc {
+.sites-section .site-city,
+.site-detail-view .location-desc {
   font-size: 12px;
   color: #717995;
   margin-top: 2px;
 }
 
-.warehouses-section .text-muted,
-.warehouse-detail-view .text-muted {
+.sites-section .text-muted,
+.site-detail-view .text-muted {
   color: #717995;
 }
 
-.warehouses-section .text-dark,
-.warehouse-detail-view .text-dark {
+.sites-section .text-dark,
+.site-detail-view .text-dark {
   color: #20223d;
   font-weight: 600;
 }
 
-.warehouses-section .text-right,
-.warehouse-detail-view .text-right {
+.sites-section .text-right,
+.site-detail-view .text-right {
   text-align: right;
 }
 
-.warehouses-section .badge-active,
-.warehouse-detail-view .badge-active {
+.sites-section .badge-active,
+.site-detail-view .badge-active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -312,8 +312,8 @@
   color: #277458;
 }
 
-.warehouses-section .badge-inactive,
-.warehouse-detail-view .badge-inactive {
+.sites-section .badge-inactive,
+.site-detail-view .badge-inactive {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -325,16 +325,16 @@
   color: #717995;
 }
 
-.warehouses-section .table-actions,
-.warehouse-detail-view .table-actions {
+.sites-section .table-actions,
+.site-detail-view .table-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
 }
 
-.warehouses-section .btn-open,
-.warehouse-detail-view .btn-open {
+.sites-section .btn-open,
+.site-detail-view .btn-open {
   background: transparent;
   border: none;
   color: #4f46e5;
@@ -346,14 +346,14 @@
   transition: opacity 0.15s;
 }
 
-.warehouses-section .btn-open:hover,
-.warehouse-detail-view .btn-open:hover {
+.sites-section .btn-open:hover,
+.site-detail-view .btn-open:hover {
   opacity: 0.8;
   text-decoration: underline;
 }
 
-.warehouses-section .btn-delete,
-.warehouse-detail-view .btn-delete,
+.sites-section .btn-delete,
+.site-detail-view .btn-delete,
 .btn-delete {
   background: transparent;
   border: none;
@@ -366,15 +366,15 @@
   transition: opacity 0.15s ease;
 }
 
-.warehouses-section .btn-delete:hover,
-.warehouse-detail-view .btn-delete:hover,
+.sites-section .btn-delete:hover,
+.site-detail-view .btn-delete:hover,
 .btn-delete:hover {
   opacity: 0.8;
   text-decoration: underline;
 }
 
-.warehouses-section .table-footer,
-.warehouse-detail-view .table-footer {
+.sites-section .table-footer,
+.site-detail-view .table-footer {
   padding: 12px 18px;
   font-size: 12px;
   color: #717995;
@@ -388,21 +388,21 @@
   gap: 12px;
 }
 
-.warehouses-section .table-footer-info,
-.warehouse-detail-view .table-footer-info {
+.sites-section .table-footer-info,
+.site-detail-view .table-footer-info {
   font-size: 12px;
   color: #717995;
 }
 
-.warehouses-section .pagination-controls,
-.warehouse-detail-view .pagination-controls {
+.sites-section .pagination-controls,
+.site-detail-view .pagination-controls {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.warehouses-section .pagination-btn,
-.warehouse-detail-view .pagination-btn {
+.sites-section .pagination-btn,
+.site-detail-view .pagination-btn {
   padding: 4px 10px;
   font: inherit;
   font-size: 12px;
@@ -415,36 +415,36 @@
   transition: all 0.15s;
 }
 
-.warehouses-section .pagination-btn:hover:not(:disabled),
-.warehouse-detail-view .pagination-btn:hover:not(:disabled) {
+.sites-section .pagination-btn:hover:not(:disabled),
+.site-detail-view .pagination-btn:hover:not(:disabled) {
   background-color: #f5f6fa;
 }
 
-.warehouses-section .pagination-btn:disabled,
-.warehouse-detail-view .pagination-btn:disabled {
+.sites-section .pagination-btn:disabled,
+.site-detail-view .pagination-btn:disabled {
   color: #98a2b3;
   background-color: #f9fafb;
   cursor: not-allowed;
   border-color: #eaecf0;
 }
 
-.warehouses-section .pagination-info,
-.warehouse-detail-view .pagination-info {
+.sites-section .pagination-info,
+.site-detail-view .pagination-info {
   font-size: 12px;
   color: #717995;
 }
 
-.warehouses-section .empty-state,
-.warehouse-detail-view .empty-state {
+.sites-section .empty-state,
+.site-detail-view .empty-state {
   padding: 3rem 1.5rem;
   text-align: center;
   color: #717995;
   font-size: 13px;
 }
 
-/* ----------------- Warehouse Modals (Matching Template Dialogs) ----------------- */
-.warehouse-modal.modal-overlay,
-.warehouse-modal {
+/* ----------------- Site Modals (Matching Template Dialogs) ----------------- */
+.site-modal.modal-overlay,
+.site-modal {
   position: fixed;
   inset: 0;
   background: rgba(24, 28, 49, 0.5);
@@ -456,7 +456,7 @@
   color-scheme: light !important;
 }
 
-.warehouse-modal .modal-card {
+.site-modal .modal-card {
   box-sizing: border-box;
   width: min(540px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
@@ -470,10 +470,10 @@
   box-shadow: 0 24px 80px rgb(32 34 61 / 20%);
   font: inherit;
   text-align: left;
-  animation: warehouseModalPop 0.15s ease-out;
+  animation: siteModalPop 0.15s ease-out;
 }
 
-@keyframes warehouseModalPop {
+@keyframes siteModalPop {
   from {
     opacity: 0;
     transform: scale(0.96);
@@ -484,14 +484,14 @@
   }
 }
 
-.warehouse-modal .modal-header {
+.site-modal .modal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 20px;
 }
 
-.warehouse-modal .modal-title {
+.site-modal .modal-title {
   margin: 0;
   color: #20223d;
   font-size: 20px;
@@ -499,14 +499,14 @@
   line-height: 1.4;
 }
 
-.warehouse-modal .modal-subtitle {
+.site-modal .modal-subtitle {
   margin: 4px 0 0;
   color: #727b95;
   font-size: 13px;
   line-height: 1.5;
 }
 
-.warehouse-modal .modal-close-btn {
+.site-modal .modal-close-btn {
   background: #f5f6fa;
   border: 0;
   border-radius: 7px;
@@ -519,12 +519,12 @@
   transition: color 0.15s, background 0.15s;
 }
 
-.warehouse-modal .modal-close-btn:hover {
+.site-modal .modal-close-btn:hover {
   color: #20223d;
   background: #eaebf2;
 }
 
-.warehouse-modal .modal-error-banner {
+.site-modal .modal-error-banner {
   background-color: #fef3f2;
   border: 1px solid #fecdca;
   color: #b42318;
@@ -535,29 +535,29 @@
   margin-bottom: 16px;
 }
 
-.warehouse-modal .modal-form {
+.site-modal .modal-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.warehouse-modal .form-group {
+.site-modal .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.warehouse-modal .form-label {
+.site-modal .form-label {
   font-size: 12px;
   font-weight: 600;
   color: #20223d;
 }
 
-.warehouse-modal .form-input,
-.warehouse-modal input[type="text"],
-.warehouse-modal textarea,
-.warehouse-modal .form-textarea,
-.warehouse-modal .form-select {
+.site-modal .form-input,
+.site-modal input[type="text"],
+.site-modal textarea,
+.site-modal .form-textarea,
+.site-modal .form-select {
   width: 100%;
   min-width: 0;
   height: 40px;
@@ -575,44 +575,44 @@
   transition: border-color 0.15s ease;
 }
 
-.warehouse-modal textarea,
-.warehouse-modal .form-textarea {
+.site-modal textarea,
+.site-modal .form-textarea {
   height: auto;
   min-height: 70px;
   padding: 8px 12px;
   resize: vertical;
 }
 
-.warehouse-modal .form-input::placeholder,
-.warehouse-modal textarea::placeholder {
+.site-modal .form-input::placeholder,
+.site-modal textarea::placeholder {
   color: #717995;
 }
 
-.warehouse-modal .form-input:focus,
-.warehouse-modal textarea:focus,
-.warehouse-modal .form-select:focus {
+.site-modal .form-input:focus,
+.site-modal textarea:focus,
+.site-modal .form-select:focus {
   border-color: #4f46e5 !important;
   outline: 2px solid #4f46e5;
   outline-offset: 1px;
 }
 
-.warehouse-modal .form-input:disabled,
-.warehouse-modal input:disabled,
-.warehouse-modal textarea:disabled,
-.warehouse-modal .form-select:disabled {
+.site-modal .form-input:disabled,
+.site-modal input:disabled,
+.site-modal textarea:disabled,
+.site-modal .form-select:disabled {
   background-color: #f9fafb !important;
   color: #717995 !important;
   cursor: not-allowed;
   border-color: #dce1ed !important;
 }
 
-.warehouse-modal .form-help {
+.site-modal .form-help {
   font-size: 11px;
   color: #727b95;
   margin-top: 2px;
 }
 
-.warehouse-modal .modal-actions {
+.site-modal .modal-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -620,7 +620,7 @@
   margin-top: 24px;
 }
 
-.warehouse-modal .btn-cancel {
+.site-modal .btn-cancel {
   height: 38px;
   padding: 0 16px;
   color: #20223d;
@@ -634,11 +634,11 @@
   transition: background 0.15s ease;
 }
 
-.warehouse-modal .btn-cancel:hover {
+.site-modal .btn-cancel:hover {
   background: #f5f6fa !important;
 }
 
-.warehouse-modal .btn-delete-link {
+.site-modal .btn-delete-link {
   background: transparent;
   border: none;
   color: #dc2626 !important;
@@ -649,12 +649,12 @@
   padding: 0;
 }
 
-.warehouse-modal .btn-delete-link:hover {
+.site-modal .btn-delete-link:hover {
   text-decoration: underline;
 }
 
 /* ----------------- Banner & Loading States ----------------- */
-.warehouse-detail-view .location-error-banner {
+.site-detail-view .location-error-banner {
   background-color: #fef2f2;
   border: 1px solid #fecaca;
   color: #b91c1c;
@@ -668,7 +668,7 @@
   margin-bottom: 16px;
 }
 
-.warehouse-detail-view .location-error-banner .btn-retry {
+.site-detail-view .location-error-banner .btn-retry {
   background-color: #ffffff;
   border: 1px solid #f87171;
   color: #b91c1c;
@@ -680,11 +680,11 @@
   transition: all 0.15s ease;
 }
 
-.warehouse-detail-view .location-error-banner .btn-retry:hover {
+.site-detail-view .location-error-banner .btn-retry:hover {
   background-color: #fee2e2;
 }
 
-.warehouse-detail-view .locations-loading {
+.site-detail-view .locations-loading {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -692,16 +692,16 @@
   font-size: 13px;
 }
 
-.warehouse-detail-view .locations-loading .spinner {
+.site-detail-view .locations-loading .spinner {
   width: 14px;
   height: 14px;
   border: 2px solid #e2e8f0;
   border-top-color: #4f46e5;
   border-radius: 50%;
-  animation: warehouse-spin 0.8s linear infinite;
+  animation: site-spin 0.8s linear infinite;
 }
 
-@keyframes warehouse-spin {
+@keyframes site-spin {
   to {
     transform: rotate(360deg);
   }
@@ -711,7 +711,7 @@
 /* -------------------------------------------------------------------------- */
 /* Custom Delete Confirmation Modal                                           */
 /* -------------------------------------------------------------------------- */
-.warehouse-modal .confirm-delete-card {
+.site-modal .confirm-delete-card {
   width: min(480px, calc(100vw - 32px));
 }
 
@@ -745,7 +745,7 @@
   line-height: 1.5;
 }
 
-.warehouse-modal .btn-danger-confirm {
+.site-modal .btn-danger-confirm {
   height: 38px;
   padding: 0 18px;
   font-family: inherit;
@@ -763,17 +763,17 @@
   gap: 6px;
 }
 
-.warehouse-modal .btn-danger-confirm:hover:not(:disabled) {
+.site-modal .btn-danger-confirm:hover:not(:disabled) {
   background-color: #b91c1c;
   border-color: #b91c1c;
 }
 
-.warehouse-modal .btn-danger-confirm:disabled {
+.site-modal .btn-danger-confirm:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.warehouse-modal .btn-danger-confirm:focus-visible {
+.site-modal .btn-danger-confirm:focus-visible {
   outline: 2px solid #dc2626;
   outline-offset: 2px;
 }

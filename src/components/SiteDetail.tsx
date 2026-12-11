@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { warehouseService } from '../services/warehouseService';
+import { siteService } from '../services/siteService';
 import { locationService } from '../services/locationService';
 import AddLocationModal from './AddLocationModal';
 import EditLocationModal from './EditLocationModal';
-import EditWarehouseModal from './EditWarehouseModal';
+import EditSiteModal from './EditSiteModal';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
-import type { Warehouse, Location } from '../types';
+import type { Site, Location } from '../types';
 
-interface WarehouseDetailProps {
-  warehouse: Warehouse;
+interface SiteDetailProps {
+  site: Site;
   onBack: () => void;
   onLocationAdded?: () => void;
-  onWarehouseUpdated?: (updated: Warehouse) => void;
-  onDeleteWarehouse?: (warehouse: Warehouse) => void;
+  onSiteUpdated?: (updated: Site) => void;
+  onDeleteSite?: (site: Site) => void;
 }
 
-export default function WarehouseDetail({
-  warehouse,
+export default function SiteDetail({
+  site,
   onBack,
   onLocationAdded,
-  onWarehouseUpdated,
-  onDeleteWarehouse,
-}: WarehouseDetailProps) {
+  onSiteUpdated,
+  onDeleteSite,
+}: SiteDetailProps) {
   // 1. Locations list & live state
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,8 +30,7 @@ export default function WarehouseDetail({
 
   // 2. Modals state
   const [isAddLocationModalOpen, setIsAddLocationModalOpen] = useState(false);
-  const [isEditWarehouseModalOpen, setIsEditWarehouseModalOpen] =
-    useState(false);
+  const [isEditSiteModalOpen, setIsEditSiteModalOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [locationToDelete, setLocationToDelete] = useState<Location | null>(null);
   const [isDeletingLocation, setIsDeletingLocation] = useState(false);
@@ -48,7 +47,7 @@ export default function WarehouseDetail({
     let isCancelled = false;
 
     locationService
-      .getLocations(warehouse.id)
+      .getLocations(site.id)
       .then((data) => {
         if (!isCancelled) {
           setLocations(data);
@@ -68,14 +67,14 @@ export default function WarehouseDetail({
     return () => {
       isCancelled = true;
     };
-  }, [warehouse.id, refreshIndex]);
+  }, [site.id, refreshIndex]);
 
   // 5. Handler to add a new location
   const handleAddLocation = async (data: {
     name: string;
     description?: string;
   }) => {
-    await locationService.createLocation(warehouse.id, {
+    await locationService.createLocation(site.id, {
       name: data.name,
       description: data.description,
     });
@@ -83,8 +82,8 @@ export default function WarehouseDetail({
     onLocationAdded?.();
   };
 
-  // 6. Handler to update warehouse
-  const handleUpdateWarehouse = async (
+  // 6. Handler to update site
+  const handleUpdateSite = async (
     id: string,
     updatedData: {
       name: string;
@@ -94,8 +93,8 @@ export default function WarehouseDetail({
       status: 'Active' | 'Inactive';
     },
   ) => {
-    const updated = await warehouseService.updateWarehouse(id, updatedData);
-    onWarehouseUpdated?.(updated);
+    const updated = await siteService.updateSite(id, updatedData);
+    onSiteUpdated?.(updated);
   };
 
   // 7. Handler to update location
@@ -107,7 +106,7 @@ export default function WarehouseDetail({
       status: 'Active' | 'Inactive';
     },
   ) => {
-    await locationService.updateLocation(warehouse.id, id, data);
+    await locationService.updateLocation(site.id, id, data);
     reloadLocations();
   };
 
@@ -123,7 +122,7 @@ export default function WarehouseDetail({
     setDeleteLocationError(null);
 
     try {
-      await locationService.deleteLocation(warehouse.id, locationToDelete.id);
+      await locationService.deleteLocation(site.id, locationToDelete.id);
       reloadLocations();
       onLocationAdded?.();
       setLocationToDelete(null);
@@ -137,30 +136,30 @@ export default function WarehouseDetail({
   };
 
   return (
-    <div className="warehouse-detail-view">
+    <div className="site-detail-view">
       {/* Back navigation link matching Template Creation */}
       <button
         className="back-link"
         onClick={onBack}
         type="button"
       >
-        ← Warehouses
+        ← Sites
       </button>
 
       {/* Detail Header */}
       <div className="detail-header">
         <div>
-          <h1 className="detail-title">{warehouse.name}</h1>
+          <h1 className="detail-title">{site.name}</h1>
           <p className="detail-subtitle">
-            {warehouse.supervisor} · {warehouse.city}
+            {site.supervisor} · {site.city}
           </p>
         </div>
         <button
           className="btn-outline"
           type="button"
-          onClick={() => setIsEditWarehouseModalOpen(true)}
+          onClick={() => setIsEditSiteModalOpen(true)}
         >
-          Edit warehouse
+          Edit site
         </button>
       </div>
 
@@ -200,7 +199,7 @@ export default function WarehouseDetail({
 
       {/* Locations Table */}
       <div className="table-container">
-        <table className="warehouse-table">
+        <table className="site-table">
           <thead>
             <tr>
               <th className="table-th">Location</th>
@@ -290,22 +289,22 @@ export default function WarehouseDetail({
         </div>
       </div>
 
-      {/* Edit Warehouse Modal (keyed so form resets whenever warehouse updates) */}
-      {isEditWarehouseModalOpen && (
-        <EditWarehouseModal
-          key={`${warehouse.id}-${warehouse.updatedAt || ''}`}
-          isOpen={isEditWarehouseModalOpen}
-          warehouse={warehouse}
-          onClose={() => setIsEditWarehouseModalOpen(false)}
-          onUpdateWarehouse={handleUpdateWarehouse}
-          onDeleteWarehouse={onDeleteWarehouse}
+      {/* Edit Site Modal (keyed so form resets whenever site updates) */}
+      {isEditSiteModalOpen && (
+        <EditSiteModal
+          key={`${site.id}-${site.updatedAt || ''}`}
+          isOpen={isEditSiteModalOpen}
+          site={site}
+          onClose={() => setIsEditSiteModalOpen(false)}
+          onUpdateSite={handleUpdateSite}
+          onDeleteSite={onDeleteSite}
         />
       )}
 
       {/* Add Location Modal */}
       <AddLocationModal
         isOpen={isAddLocationModalOpen}
-        warehouse={warehouse}
+        site={site}
         onClose={() => setIsAddLocationModalOpen(false)}
         onAddLocation={handleAddLocation}
       />
@@ -316,7 +315,7 @@ export default function WarehouseDetail({
           key={`${editingLocation.id}-${editingLocation.updatedAt || ''}`}
           isOpen={Boolean(editingLocation)}
           location={editingLocation}
-          warehouseName={warehouse.name}
+          siteName={site.name}
           onClose={() => setEditingLocation(null)}
           onUpdateLocation={handleUpdateLocation}
           onDeleteLocation={handleDeleteLocation}
