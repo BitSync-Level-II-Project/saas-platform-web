@@ -3,11 +3,7 @@ import { X } from 'lucide-react';
 import type { ApiPublishedTemplate } from '../services/templatesApi';
 import { siteService } from '../services/siteService';
 import { locationService } from '../services/locationService';
-import {
-  taskService,
-  type ApiAssigneeType,
-  type ApiTask,
-} from '../services/taskService';
+import { taskService, type ApiTask } from '../services/taskService';
 import type { Site, Location } from '../types';
 
 interface QuickAssignTemplateModalProps {
@@ -16,15 +12,8 @@ interface QuickAssignTemplateModalProps {
   onAssigned: (task: ApiTask) => void;
 }
 
-const DEMO_WORKERS = [
-  { id: 'worker-demo-kavindu', label: 'Kavindu Perera (Demo Worker)' },
-  { id: 'worker-demo-nimal', label: 'Nimal Silva (Demo Worker)' },
-];
-
-const DEMO_DEVICES = [
-  { id: 'device-demo-01', label: 'Stationed Phone #1 (DEV-01)' },
-  { id: 'device-demo-02', label: 'Stationed Phone #2 (DEV-02)' },
-];
+const DEMO_ASSIGNEE_TYPE = 'WORKER' as const;
+const DEMO_WORKER_ID = 'worker-demo-kavindu';
 
 function todayIso(): string {
   return new Date().toLocaleDateString('en-CA');
@@ -46,9 +35,6 @@ export function QuickAssignTemplateModal({
   const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState('');
   const [isLoadingLocations, setIsLoadingLocations] = useState(true);
-
-  const [assigneeType, setAssigneeType] = useState<ApiAssigneeType>('WORKER');
-  const [assigneeId, setAssigneeId] = useState(DEMO_WORKERS[0].id);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -161,15 +147,8 @@ export function QuickAssignTemplateModal({
     }
   };
 
-  const handleAssigneeTypeChange = (nextType: ApiAssigneeType) => {
-    setAssigneeType(nextType);
-    const list = nextType === 'WORKER' ? DEMO_WORKERS : DEMO_DEVICES;
-    setAssigneeId(list[0].id);
-  };
-
   const selectedSite = sites.find((s) => s.id === selectedSiteId);
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
-  const assigneeOptions = assigneeType === 'WORKER' ? DEMO_WORKERS : DEMO_DEVICES;
 
   const canSubmit =
     !isSubmitting &&
@@ -178,8 +157,7 @@ export function QuickAssignTemplateModal({
     title.trim().length > 0 &&
     Boolean(selectedSite) &&
     Boolean(selectedLocation) &&
-    Boolean(dueDate) &&
-    Boolean(assigneeId);
+    Boolean(dueDate);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,8 +178,8 @@ export function QuickAssignTemplateModal({
       });
 
       const assigned = await taskService.assignTask(created.id, {
-        assigneeType,
-        assigneeId,
+        assigneeType: DEMO_ASSIGNEE_TYPE,
+        assigneeId: DEMO_WORKER_ID,
       });
 
       onAssigned(assigned);
@@ -325,47 +303,6 @@ export function QuickAssignTemplateModal({
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="qa-assignee-type">
-              Capture mode
-            </label>
-            <select
-              id="qa-assignee-type"
-              className="form-select"
-              value={assigneeType}
-              onChange={(e) =>
-                handleAssigneeTypeChange(e.target.value as ApiAssigneeType)
-              }
-              disabled={isSubmitting}
-            >
-              <option value="WORKER">Worker mobile phone</option>
-              <option value="STATIONED_PHONE">Stationed device</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="qa-assignee">
-              {assigneeType === 'WORKER' ? 'Assign to worker' : 'Assign to stationed phone'}
-            </label>
-            <select
-              id="qa-assignee"
-              className="form-select"
-              value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-              disabled={isSubmitting}
-            >
-              {assigneeOptions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <span className="form-help">
-              Creates a live task in PostgreSQL assigned to this{' '}
-              {assigneeType === 'WORKER' ? 'worker ID' : 'virtual device ID'}.
-            </span>
-          </div>
-
-          <div className="form-group">
             <label className="form-label" htmlFor="qa-due">
               Due date
             </label>
@@ -393,6 +330,9 @@ export function QuickAssignTemplateModal({
               onChange={(e) => setInstructions(e.target.value)}
               disabled={isSubmitting}
             />
+            <span className="form-help">
+              Assigned to worker mobile phone ({DEMO_WORKER_ID}).
+            </span>
           </div>
 
           <div className="modal-actions">
