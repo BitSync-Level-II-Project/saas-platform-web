@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { LOCATIONS, TEMPLATES, SITES, todayIso } from './taskTypes';
+import { TEMPLATES, todayIso } from './taskTypes';
 import type { NewTask } from './taskTypes';
 import { siteService } from '../services/siteService';
 import { locationService } from '../services/locationService';
@@ -16,15 +16,17 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
   // Live sites & locations from PostgreSQL database
   const [sites, setSites] = useState<Site[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
   const [isLoadingLocations, setIsLoadingLocations] = useState(true);
+  const [sitesError, setSitesError] = useState<string | null>(null);
 
   // Request ID ref to ignore responses from older site selections
   const requestIdRef = useRef(0);
 
   const [form, setForm] = useState<NewTask>({
     title: '',
-    site: SITES[0],
-    location: LOCATIONS[0],
+    site: '',
+    location: '',
     template: TEMPLATES[0],
     supervisor: supervisors[0] ?? '',
     dueDate: todayIso(),
@@ -40,6 +42,9 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
       .getSites('', 'Active', 1, 100)
       .then(async (res) => {
         if (isCancelled || currentRequestId !== requestIdRef.current) return;
+        setSitesError(null);
+        setIsLoadingSites(false);
+
         if (res.items && res.items.length > 0) {
           setSites(res.items);
           const firstSite = res.items[0];
@@ -71,11 +76,19 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
             }
           }
         } else {
+          setSites([]);
+          setLocations([]);
+          setForm((prev) => ({ ...prev, site: '', location: '' }));
           setIsLoadingLocations(false);
         }
       })
       .catch(() => {
         if (!isCancelled && currentRequestId === requestIdRef.current) {
+          setSites([]);
+          setLocations([]);
+          setForm((prev) => ({ ...prev, site: '', location: '' }));
+          setSitesError('Could not load sites. Ensure the backend API is running.');
+          setIsLoadingSites(false);
           setIsLoadingLocations(false);
         }
       });
@@ -139,7 +152,9 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
 
   const canSubmit =
     form.title.trim().length > 0 &&
+    form.site.trim().length > 0 &&
     form.location.trim().length > 0 &&
+    !isLoadingSites &&
     !isLoadingLocations;
 
   const submit = (e: FormEvent) => {
@@ -173,21 +188,28 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
               className="input"
               value={form.site}
               onChange={(e) => void handleSiteChange(e.target.value)}
+              disabled={isLoadingSites || sites.length === 0}
+              required
             >
-              {sites.length > 0
-                ? sites.map((s) => (
-                    <option key={s.id} value={s.name}>
-                      {s.name.toLowerCase().endsWith('site')
-                        ? s.name
-                        : `${s.name} site`}
-                    </option>
-                  ))
-                : SITES.map((s) => (
-                    <option key={s} value={s}>
-                      {s} site
-                    </option>
-                  ))}
+              {isLoadingSites ? (
+                <option value="" disabled>Loading sites…</option>
+              ) : sites.length > 0 ? (
+                sites.map((s) => (
+                  <option key={s.id} value={s.name}>
+                    {s.name.toLowerCase().endsWith('site')
+                      ? s.name
+                      : `${s.name} site`}
+                  </option>
+                ))
+              ) : (
+                <option value="" disabled>No sites available</option>
+              )}
             </select>
+            {!isLoadingSites && sites.length === 0 && (
+              <p style={{ marginTop: '4px', fontSize: '12px', color: '#b42318' }}>
+                {sitesError ?? 'No active sites found. Register a site first.'}
+              </p>
+            )}
           </div>
           <div className="field">
             <label>Location</label>
@@ -195,30 +217,24 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
               className="input"
               value={form.location}
               onChange={(e) => set('location', e.target.value)}
-              disabled={isLoadingLocations || (sites.length > 0 && locations.length === 0)}
+              disabled={isLoadingSites || isLoadingLocations || sites.length === 0 || locations.length === 0}
               required
             >
-              {isLoadingLocations ? (
+              {isLoadingSites || isLoadingLocations ? (
                 <option value="" disabled>Loading locations…</option>
-              ) : sites.length > 0 ? (
-                locations.length > 0 ? (
-                  locations.map((l) => (
-                    <option key={l.id} value={l.name}>
-                      {l.name}
-                    </option>
-                  ))
-                ) : (
-                  <option value="" disabled>No locations in this site</option>
-                )
-              ) : (
-                LOCATIONS.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
+              ) : sites.length === 0 ? (
+                <option value="" disabled>No locations available</option>
+              ) : locations.length > 0 ? (
+                locations.map((l) => (
+                  <option key={l.id} value={l.name}>
+                    {l.name}
                   </option>
                 ))
+              ) : (
+                <option value="" disabled>No locations in this site</option>
               )}
             </select>
-            {!isLoadingLocations && sites.length > 0 && locations.length === 0 && (
+            {!isLoadingSites && !isLoadingLocations && sites.length > 0 && locations.length === 0 && (
               <p style={{ marginTop: '4px', fontSize: '12px', color: '#b42318' }}>
                 This site has no active locations. Please add a location before creating tasks.
               </p>
