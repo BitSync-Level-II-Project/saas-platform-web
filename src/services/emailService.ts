@@ -4,14 +4,14 @@
  * to deliver real, production-grade activation emails to ANY recipient email address.
  */
 
+import { getApiBaseUrl } from './apiBaseUrl';
+
 export interface SendActivationEmailParams {
   toEmail: string;
   managerName: string;
   workspaceCode: string;
   activationUrl: string;
 }
-
-const BACKEND_API_URL = 'http://localhost:3000/api/v1/auth/invite-manager';
 
 export const sendActivationEmail = async ({
   toEmail,
@@ -20,10 +20,11 @@ export const sendActivationEmail = async ({
   activationUrl,
 }: SendActivationEmailParams): Promise<{ success: boolean; message: string }> => {
   const cleanEmail = toEmail.trim();
+  const backendApiUrl = `${getApiBaseUrl()}/auth/invite-manager`;
 
   // 1. Primary: Dispatch via NestJS Backend Email Service
   try {
-    const backendRes = await fetch(BACKEND_API_URL, {
+    const backendRes = await fetch(backendApiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

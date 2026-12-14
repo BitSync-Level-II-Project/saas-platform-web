@@ -2,6 +2,7 @@ import type {
   TemplateDetails,
   TemplateField,
 } from "../components/templateTypes";
+import { getApiBaseUrl } from "./apiBaseUrl";
 
 export type ApiTemplateSummary = {
   id: string;
@@ -63,10 +64,7 @@ function getErrorMessage(payload: unknown, status: number): string {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const baseUrl =
-    import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "") ||
-    import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "") ||
-    "http://localhost:3000/api/v1";
+  const baseUrl = getApiBaseUrl();
 
   const headers = new Headers(options.headers);
 

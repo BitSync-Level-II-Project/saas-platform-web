@@ -1,9 +1,7 @@
 import type { Location } from '../types';
+import { getApiBaseUrl } from './apiBaseUrl';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
-  import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ||
-  'http://localhost:3000/api/v1';
+const API_BASE_URL = getApiBaseUrl();
 
 export interface CreateLocationInput {
   name: string;

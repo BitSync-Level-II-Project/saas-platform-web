@@ -6,9 +6,7 @@ import type {
   UserViewConfig,
 } from '../types';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
-  'http://localhost:3000/api/v1';
+import { getApiBaseUrl } from './apiBaseUrl';
 
 export class AuthApiError extends Error {
   status: number;
@@ -33,15 +31,16 @@ async function apiFetch<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  const apiBase = getApiBaseUrl();
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${apiBase}${path}`, {
       ...options,
       headers,
     });
   } catch {
     throw new AuthApiError(
-      'Unable to connect to the SiteTrace backend API (http://localhost:3000). Please ensure the backend server is running.',
+      'Unable to connect to the SiteTrace backend API. Please try again in a moment.',
       0,
     );
   }
