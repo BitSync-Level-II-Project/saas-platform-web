@@ -2,7 +2,7 @@ import type {
   TemplateDetails,
   TemplateField,
 } from "../components/templateTypes";
-import { getApiBaseUrl } from "./apiBaseUrl";
+import { getApiBaseUrl, getSessionToken } from "./apiBaseUrl";
 
 export type ApiTemplateSummary = {
   id: string;
@@ -69,6 +69,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
 
   headers.set("Accept", "application/json");
+  const sessionToken = getSessionToken();
+  if (sessionToken && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${sessionToken}`);
+  }
 
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");

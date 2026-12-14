@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from './apiBaseUrl';
+import { getApiBaseUrl, getAuthHeaders } from './apiBaseUrl';
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -76,7 +76,9 @@ export const taskService = {
     params.append('page', String(query?.page ?? 1));
     params.append('limit', String(query?.limit ?? 20));
 
-    const response = await fetch(`${API_BASE_URL}/tasks?${params.toString()}`);
+    const response = await fetch(`${API_BASE_URL}/tasks?${params.toString()}`, {
+      headers: getAuthHeaders(),
+    });
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       throw new Error(
@@ -89,7 +91,7 @@ export const taskService = {
   createTask: async (input: CreateTaskInput): Promise<ApiTask> => {
     const response = await fetch(`${API_BASE_URL}/tasks`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(input),
     });
     const payload: unknown = await response.json().catch(() => null);
@@ -106,7 +108,7 @@ export const taskService = {
       `${API_BASE_URL}/tasks/${encodeURIComponent(taskId)}/assignment`,
       {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(input),
       },
     );

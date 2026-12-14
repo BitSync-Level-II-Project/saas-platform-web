@@ -1,5 +1,5 @@
 import type { CollectedRecordSummary } from '../components/collected-data/collectedDataTypes';
-import { getApiBaseUrl } from './apiBaseUrl';
+import { getApiBaseUrl, getSessionToken } from './apiBaseUrl';
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -27,6 +27,10 @@ function getErrorMessage(payload: unknown, fallback: string): string {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
+  const sessionToken = getSessionToken();
+  if (sessionToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${sessionToken}`);
+  }
 
   let response: Response;
   try {

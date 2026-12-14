@@ -26,3 +26,18 @@ export function getApiBaseUrl(): string {
 
   return envUrl || '/api/v1';
 }
+
+export function getSessionToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('bitsync_session_token');
+}
+
+export function getAuthHeaders(
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  const token = getSessionToken();
+  return {
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}

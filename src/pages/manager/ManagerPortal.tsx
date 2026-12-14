@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   Bell,
   Building2,
   ChartNoAxesColumn,
+  CheckCircle2,
   ClipboardList,
   FileText,
   History,
   House,
   LogOut,
+  ShieldAlert,
   Sliders,
   UsersRound,
   X,
@@ -23,9 +26,10 @@ import { TemplatesModule } from "../../components/TemplateModule";
 import { CollectedDataPage } from "../../components/collected-data/CollectedDataPage";
 import type { CollectedRecordSummary } from "../../components/collected-data/collectedDataTypes";
 import { listSubmissions } from "../../services/submissionsApi";
+import { taskService } from "../../services/taskService";
 import "../../ModuleCompletion.css";
 
-// Deemantha's Site Module (Module 2)
+// Site Management Module (Module 2)
 import "../../SiteModule.css";
 import SiteFilters from "../../components/SiteFilters";
 import SiteTable from "../../components/SiteTable";
@@ -41,26 +45,11 @@ import { SupervisorsPage } from "../../components/SupervisorsPage";
 import { TaskManagementPage } from "../../components/TaskManagementPage";
 import { CreateTaskPage } from "../../components/CreateTaskPage";
 import { TaskDetailsPage } from "../../components/TaskDetailsPage";
-import { initialTasks } from "../../components/taskTypes";
 import type { NewTask, Task } from "../../components/taskTypes";
 import type { NewSupervisor, Supervisor } from "../../components/supervisorTypes";
-import { initialSubmissions } from "../../components/submissionTypes";
 import type { Submission } from "../../components/submissionTypes";
 import { ReviewContext } from "../../components/reviewContext";
 import type { ReviewEvent } from "../../components/reviewContext";
-
-// Alerts, Notifications & Audit Log Module (Module 5)
-import { canViewAudit } from "../../components/alerts/lib/permissions";
-import type { AlertsTab, Nav } from "../../components/alerts/navigation";
-import { AlertBanner } from "../../components/alerts/parts/AlertBanner";
-import { NotificationBell } from "../../components/alerts/parts/NotificationBell";
-import { Toaster } from "../../components/alerts/parts/Toaster";
-import { AlertDetailsPage } from "../../components/alerts/pages/AlertDetailsPage";
-import { AlertsPage } from "../../components/alerts/pages/AlertsPage";
-import { AuditLogPage } from "../../components/alerts/pages/AuditLogPage";
-import { NotificationsPage } from "../../components/alerts/pages/NotificationsPage";
-import { RuleEditorPage } from "../../components/alerts/pages/RuleEditorPage";
-import { useSessionUser } from "../../components/alerts/session";
 
 type Page =
   | "overview"
@@ -72,8 +61,6 @@ type Page =
   | "details"
   | "collected"
   | "alerts"
-  | "alert-details"
-  | "rule-editor"
   | "audit"
   | "notifications";
 
@@ -107,18 +94,31 @@ function normalizeModuleKey(key: string): string {
   return key === "warehouses" ? "sites" : key;
 }
 
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(d);
+}
+
 function ManagerShell() {
   const navigate = useNavigate();
   const {
     user,
     organization,
     supervisors: dbSupervisors,
-    alerts: accountAlerts,
+    alerts: userAlerts,
+    activityLogs: userActivityLogs,
     addMember,
     resendActivation,
+    resolveAlert,
     updateMyViewConfig,
     logout,
   } = useAuth();
+
+  const userId = user?.id ?? "anonymous";
 
   const rawAllowed = user?.viewConfig?.allowedModules?.length
     ? user.viewConfig.allowedModules
@@ -139,6 +139,16 @@ function ManagerShell() {
   const [isTemplateEditing, setIsTemplateEditing] = useState(false);
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
   const [isCustomizeViewOpen, setIsCustomizeViewOpen] = useState(false);
+  const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
+  const [auditSearch, setAuditSearch] = useState("");
+
+  // Reset cached state when switching accounts
+  useEffect(() => {
+    queryClient.clear();
+    setSelectedSite(null);
+    setTaskId(null);
+    setPage(initialLanding);
+  }, [userId]);
 
   // Keep active page synchronized with backend-authorized modules
   useEffect(() => {
@@ -157,13 +167,9 @@ function ManagerShell() {
     }
   }, [allowedModules, initialLanding, page]);
 
-  // Alerts, Rules, Notifications & Audit Log navigation state
-  const sessionUser = useSessionUser();
-  const [alertsTab, setAlertsTab] = useState<AlertsTab | undefined>(undefined);
-  const [selectedAlertId, setSelectedAlertId] = useState<string>("");
-  const [editingRuleId, setEditingRuleId] = useState<string | undefined>(undefined);
-
-  // Collected data module (Live PostgreSQL API)
+  // -------------------------------------------------------------
+  // Collected Data Module (Live User-Scoped PostgreSQL API)
+  // -------------------------------------------------------------
   const [recordsRefresh, setRecordsRefresh] = useState(0);
   const [recordsResult, setRecordsResult] = useState<{
     key: string;
@@ -172,7 +178,7 @@ function ManagerShell() {
   }>({ key: "", items: [], error: null });
 
   const recordsRequestKey =
-    page === "collected" ? `collected:${recordsRefresh}` : "";
+    page === "collected" ? `collected:${userId}:${recordsRefresh}` : "";
   const isLoadingRecords =
     page === "collected" && recordsResult.key !== recordsRequestKey;
   const records = isLoadingRecords ? [] : recordsResult.items;
@@ -181,7 +187,7 @@ function ManagerShell() {
   useEffect(() => {
     if (page !== "collected") return;
     const controller = new AbortController();
-    const requestKey = `collected:${recordsRefresh}`;
+    const requestKey = `collected:${userId}:${recordsRefresh}`;
 
     listSubmissions(controller.signal)
       .then((items) => {
@@ -203,10 +209,10 @@ function ManagerShell() {
       });
 
     return () => controller.abort();
-  }, [page, recordsRefresh]);
+  }, [page, userId, recordsRefresh]);
 
   // -------------------------------------------------------------
-  // Deemantha's Site Management State (Live PostgreSQL API)
+  // Site Management State (Live User-Scoped PostgreSQL API)
   // -------------------------------------------------------------
   const [sites, setSites] = useState<Site[]>([]);
   const [isLoadingSites, setIsLoadingSites] = useState(true);
@@ -229,6 +235,7 @@ function ManagerShell() {
 
   useEffect(() => {
     let isCancelled = false;
+    setIsLoadingSites(true);
 
     siteService
       .getSites(siteSearchTerm, siteStatusFilter, sitePage, siteLimit)
@@ -262,7 +269,7 @@ function ManagerShell() {
     return () => {
       isCancelled = true;
     };
-  }, [refreshTrigger, siteSearchTerm, siteStatusFilter, sitePage, siteLimit]);
+  }, [userId, refreshTrigger, siteSearchTerm, siteStatusFilter, sitePage, siteLimit]);
 
   const handleAddSite = async (data: {
     name: string;
@@ -306,14 +313,89 @@ function ManagerShell() {
   };
 
   // -------------------------------------------------------------
-  // Task Management State
+  // Per-User Isolated Task & Submission State (Live DB + User-Scoped Storage)
   // -------------------------------------------------------------
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    const saved = localStorage.getItem("app_tasks");
-    return saved ? JSON.parse(saved) : initialTasks;
-  });
+  const tasksStorageKey = `sitetrace_tasks_${userId}`;
+  const submissionsStorageKey = `sitetrace_submissions_${userId}`;
 
-  // Real Supervisors synced from Supabase `users` table (role = SUPERVISOR)
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [reviewHistory, setReviewHistory] = useState<Record<string, ReviewEvent[]>>({});
+
+  // Load user-scoped tasks from Supabase API + user-namespaced local storage (zero shared dummy data)
+  useEffect(() => {
+    let cancelled = false;
+    // Remove legacy global dummy keys if present
+    localStorage.removeItem("app_tasks");
+    localStorage.removeItem("app_submissions");
+    localStorage.removeItem("app_supervisors");
+
+    const savedLocalTasks: Task[] = (() => {
+      try {
+        const raw = localStorage.getItem(tasksStorageKey);
+        return raw ? (JSON.parse(raw) as Task[]) : [];
+      } catch {
+        return [];
+      }
+    })();
+
+    const savedLocalSubs: Submission[] = (() => {
+      try {
+        const raw = localStorage.getItem(submissionsStorageKey);
+        return raw ? (JSON.parse(raw) as Submission[]) : [];
+      } catch {
+        return [];
+      }
+    })();
+
+    setTasks(savedLocalTasks);
+    setSubmissions(savedLocalSubs);
+
+    taskService
+      .listTasks({ page: 1, limit: 50 })
+      .then((res) => {
+        if (cancelled) return;
+        const apiTasks: Task[] = res.items.map((t) => ({
+          id: t.id,
+          code: t.code,
+          title: t.title,
+          site: t.site,
+          location: t.location,
+          template: t.templateName,
+          supervisor: t.supervisorId,
+          dueDate: t.dueDate,
+          instructions: t.instructions,
+          status: t.status === "In review" ? "In progress" : t.status,
+          assigneeType: t.assigneeType,
+          assignee: t.assigneeId,
+        }));
+        const apiIds = new Set(apiTasks.map((t) => t.id));
+        const merged = [
+          ...apiTasks,
+          ...savedLocalTasks.filter((localTask) => !apiIds.has(localTask.id)),
+        ];
+        setTasks(merged);
+      })
+      .catch(() => {
+        // Keep user-scoped tasks if API task fetch fails
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, tasksStorageKey, submissionsStorageKey]);
+
+  const persistUserTasks = (next: Task[]) => {
+    setTasks(next);
+    localStorage.setItem(tasksStorageKey, JSON.stringify(next));
+  };
+
+  const persistUserSubmissions = (next: Submission[]) => {
+    setSubmissions(next);
+    localStorage.setItem(submissionsStorageKey, JSON.stringify(next));
+  };
+
+  // Real Supervisors synced from Supabase `users` table (strictly scoped to THIS manager!)
   const supervisors: Supervisor[] = dbSupervisors.map((u) => ({
     id: u.id,
     name: u.name,
@@ -322,21 +404,6 @@ function ManagerShell() {
     status: u.status === "Active" ? "Active" : "Pending",
     activationSent: u.status === "Pending",
   }));
-
-  const [submissions, setSubmissions] = useState<Submission[]>(() => {
-    const saved = localStorage.getItem("app_submissions");
-    return saved ? JSON.parse(saved) : initialSubmissions;
-  });
-
-  const [reviewHistory, setReviewHistory] = useState<Record<string, ReviewEvent[]>>({});
-
-  useEffect(() => {
-    localStorage.setItem("app_tasks", JSON.stringify(tasks));
-  }, [tasks]);
-
-  useEffect(() => {
-    localStorage.setItem("app_submissions", JSON.stringify(submissions));
-  }, [submissions]);
 
   const activeSupervisorNames = supervisors
     .filter((s) => s.status === "Active")
@@ -351,16 +418,16 @@ function ManagerShell() {
       assigneeType: null,
       assignee: null,
     };
-    setTasks((prev) => [newTask, ...prev]);
+    persistUserTasks([newTask, ...tasks]);
     setPage("tasks");
   };
 
   const updateTask = (id: string, patch: Partial<Task>) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    persistUserTasks(tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   };
 
   const deleteTask = (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+    persistUserTasks(tasks.filter((t) => t.id !== id));
     setPage("tasks");
   };
 
@@ -388,8 +455,8 @@ function ManagerShell() {
     decision: "Approved" | "Rejected",
     note: string,
   ) => {
-    setSubmissions((prev) =>
-      prev.map((s) =>
+    persistUserSubmissions(
+      submissions.map((s) =>
         s.id === id ? { ...s, status: decision, reviewNote: note } : s,
       ),
     );
@@ -417,30 +484,6 @@ function ManagerShell() {
   const current = tasks.find((t) => t.id === taskId);
   const goTasks = () => setPage("tasks");
 
-  const alertsNav: Nav = {
-    openAlerts: (tab) => {
-      setAlertsTab(tab);
-      setPage("alerts");
-    },
-    openAlert: (id: string) => {
-      setSelectedAlertId(id);
-      setPage("alert-details");
-    },
-    openRule: (id?: string) => {
-      setEditingRuleId(id);
-      setPage("rule-editor");
-    },
-    openAudit: () => setPage("audit"),
-    openNotifications: () => setPage("notifications"),
-  };
-
-  const isAlertsPage =
-    page === "alerts" ||
-    page === "alert-details" ||
-    page === "rule-editor" ||
-    page === "audit" ||
-    page === "notifications";
-
   const isM4Page =
     page === "overview" ||
     page === "supervisors" ||
@@ -449,8 +492,15 @@ function ManagerShell() {
     page === "details";
 
   const handleSignOut = () => {
+    queryClient.clear();
     logout();
     navigate("/login");
+  };
+
+  const handleResolveAlert = async (alertId: string) => {
+    setResolvingAlertId(alertId);
+    await resolveAlert(alertId);
+    setResolvingAlertId(null);
   };
 
   const roleLabel =
@@ -463,7 +513,17 @@ function ManagerShell() {
   const showAlertBanner = user?.viewConfig?.showAlertBanner !== false;
   const showKpiCards = user?.viewConfig?.showKpiCards !== false;
   const isCompact = user?.viewConfig?.density === "compact";
-  const openAccountAlerts = accountAlerts.filter((a) => a.status === "Open").length;
+  const openUserAlerts = userAlerts.filter((a) => a.status === "Open");
+
+  const filteredAuditLogs = userActivityLogs.filter((log) => {
+    const q = auditSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      log.memberName.toLowerCase().includes(q) ||
+      log.memberRole.toLowerCase().includes(q) ||
+      log.activity.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <ReviewContext.Provider
@@ -490,48 +550,30 @@ function ManagerShell() {
               if (target && !allowedModules.includes(target)) {
                 return null;
               }
-              if (item.label === "Audit log" && !canViewAudit(sessionUser.role)) {
-                return null;
-              }
 
               const Icon = item.icon;
               const isActive =
                 item.label === "Alerts"
-                  ? isAlertsPage && page !== "audit"
-                  : item.label === "Audit log"
-                  ? page === "audit"
+                  ? page === "alerts" || page === "notifications"
                   : page === target ||
                     (item.label === "Tasks" && (page === "create" || page === "details"));
 
-              if (target) {
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    disabled={isTemplateEditing}
-                    className={`nav-item ${isActive ? "nav-item--active" : ""}`}
-                    onClick={() => {
-                      if (target === "sites") {
-                        setSelectedSite(null);
-                      }
-                      if (target === "alerts") {
-                        alertsNav.openAlerts();
-                        return;
-                      }
-                      setPage(target);
-                    }}
-                  >
-                    <Icon size={17} strokeWidth={1.8} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              }
-
               return (
-                <div className={`nav-item ${isActive ? "nav-item--active" : ""}`} key={item.label}>
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled={isTemplateEditing}
+                  className={`nav-item ${isActive ? "nav-item--active" : ""}`}
+                  onClick={() => {
+                    if (target === "sites") {
+                      setSelectedSite(null);
+                    }
+                    setPage(target);
+                  }}
+                >
                   <Icon size={17} strokeWidth={1.8} />
                   <span>{item.label}</span>
-                </div>
+                </button>
               );
             })}
           </nav>
@@ -581,26 +623,59 @@ function ManagerShell() {
                 type="button"
                 className="al-link-btn cursor-pointer"
                 disabled={isTemplateEditing}
-                onClick={alertsNav.openNotifications}
+                onClick={() => setPage("notifications")}
               >
-                Notifications
+                Notifications{openUserAlerts.length > 0 ? ` (${openUserAlerts.length})` : ""}
               </button>
-              <NotificationBell nav={alertsNav} />
+              <button
+                type="button"
+                className="al-bell cursor-pointer"
+                title="My notifications"
+                onClick={() => setPage("notifications")}
+              >
+                <Bell size={18} />
+                {openUserAlerts.length > 0 && <span className="al-bell-dot" />}
+              </button>
               <span className="avatar">
                 {user?.avatarInitials || "ST"}
               </span>
             </div>
           </header>
 
-          {showAlertBanner && <AlertBanner nav={alertsNav} />}
+          {/* Per-User Live Alert Banner (only shown if THIS user has real open alerts) */}
+          {showAlertBanner && openUserAlerts.length > 0 && (
+            <div
+              style={{
+                background: "#fffbeb",
+                borderBottom: "1px solid #fde68a",
+                padding: "10px 28px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "13px",
+                color: "#92400e",
+              }}
+            >
+              <span>
+                <strong>{openUserAlerts[0].title}:</strong> {openUserAlerts[0].description}
+              </span>
+              <button
+                type="button"
+                className="al-link-btn cursor-pointer"
+                onClick={() => setPage("alerts")}
+              >
+                Review alerts
+              </button>
+            </div>
+          )}
 
           <main className="content" style={isCompact ? { padding: "18px 20px" } : undefined}>
-            {/* TAB 1: TEMPLATES (Damith's Encapsulated Module) */}
+            {/* TAB 1: TEMPLATES (Live User-Scoped PostgreSQL API) */}
             {page === "templates" && (
-              <TemplatesModule onEditingChange={setIsTemplateEditing} />
+              <TemplatesModule key={userId} onEditingChange={setIsTemplateEditing} />
             )}
 
-            {/* TAB 2: COLLECTED DATA (Live PostgreSQL Submissions API) */}
+            {/* TAB 2: COLLECTED DATA (Live User-Scoped PostgreSQL Submissions API) */}
             {page === "collected" && (
               <CollectedDataPage
                 records={records}
@@ -610,7 +685,7 @@ function ManagerShell() {
               />
             )}
 
-            {/* TAB 3: SITES MODULE (Module 2) */}
+            {/* TAB 3: SITES MODULE (Live User-Scoped PostgreSQL API) */}
             {page === "sites" && (
               <>
                 {selectedSite ? (
@@ -634,7 +709,7 @@ function ManagerShell() {
                         Sites
                       </h1>
                       <p className="page-subtitle" style={{ color: "#64748B", fontSize: "0.875rem" }}>
-                        Manage sites and their locations.
+                        Manage your own sites and their locations.
                       </p>
                     </header>
 
@@ -674,7 +749,7 @@ function ManagerShell() {
                           color: "#6B7280",
                         }}
                       >
-                        Loading sites from database...
+                        Loading your sites from database...
                       </div>
                     ) : (
                       <SiteTable
@@ -715,7 +790,7 @@ function ManagerShell() {
               </>
             )}
 
-            {/* TAB 4: TASK MANAGEMENT & SUPERVISORS (Module 4) */}
+            {/* TAB 4: OVERVIEW, SUPERVISORS & TASKS (Strictly User-Scoped) */}
             {isM4Page && (
               <div className="m4">
                 {page === "overview" && (
@@ -723,10 +798,10 @@ function ManagerShell() {
                     sites={sites}
                     supervisorsCount={supervisors.length}
                     tasksCount={tasks.length}
-                    openAlertsCount={openAccountAlerts}
+                    openAlertsCount={openUserAlerts.length}
                     showKpiCards={showKpiCards}
                     customWelcomeNote={user?.viewConfig?.customWelcomeNote}
-                    onViewAlert={() => alertsNav.openAlerts()}
+                    onViewAlert={() => setPage("alerts")}
                     onNavigateSites={() => {
                       if (allowedModules.includes("sites")) {
                         setPage("sites");
@@ -772,37 +847,148 @@ function ManagerShell() {
               </div>
             )}
 
-            {/* TAB 5: ALERTS, RULES, NOTIFICATIONS & AUDIT LOG (Module 5) */}
-            {isAlertsPage && (
-              <div className="alerts-module">
-                {page === "alerts" && (
-                  <AlertsPage
-                    key={alertsTab ?? "alerts"}
-                    nav={alertsNav}
-                    initialTab={alertsTab}
-                  />
+            {/* TAB 5: ALERTS & NOTIFICATIONS (Live Per-User Supabase Data) */}
+            {(page === "alerts" || page === "notifications") && (
+              <div className="max-w-5xl mx-auto space-y-6">
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                    {page === "notifications" ? "My Notifications" : "My Alerts"}
+                  </h1>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Showing only alerts and notifications belonging to {user?.name}.
+                  </p>
+                </div>
+
+                {userAlerts.length === 0 ? (
+                  <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center space-y-2">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
+                    <h3 className="text-sm font-semibold text-slate-800">No alerts for your account</h3>
+                    <p className="text-xs text-slate-500">
+                      Alerts related to your sites, supervisors, and account will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {userAlerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className={`bg-white border rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                          alert.status === "Open" ? "border-amber-200/90" : "border-slate-200/80 opacity-75"
+                        }`}
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <div
+                            className={`p-2.5 rounded-xl shrink-0 mt-0.5 ${
+                              alert.status === "Open"
+                                ? "bg-amber-50 text-amber-600"
+                                : "bg-slate-100 text-slate-400"
+                            }`}
+                          >
+                            {alert.status === "Open" ? (
+                              <AlertTriangle className="w-5 h-5" />
+                            ) : (
+                              <ShieldAlert className="w-5 h-5" />
+                            )}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-sm font-bold text-slate-900">{alert.title}</h3>
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                  alert.status === "Open"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-emerald-100 text-emerald-800"
+                                }`}
+                              >
+                                {alert.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">{alert.description}</p>
+                            <p className="text-[11px] text-slate-400 mt-1.5">
+                              {formatDateTime(alert.timestamp)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {alert.status === "Open" && (
+                          <button
+                            type="button"
+                            disabled={resolvingAlertId === alert.id}
+                            onClick={() => handleResolveAlert(alert.id)}
+                            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                          >
+                            {resolvingAlertId === alert.id ? "Resolving..." : "Mark Resolved"}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
-                {page === "alert-details" && (
-                  <AlertDetailsPage
-                    key={selectedAlertId}
-                    id={selectedAlertId}
-                    nav={alertsNav}
+              </div>
+            )}
+
+            {/* TAB 6: AUDIT LOG (Live Per-User Supabase Activity Trail) */}
+            {page === "audit" && (
+              <div className="max-w-5xl mx-auto space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">My Audit Log</h1>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Personal audit history synced from Supabase for {user?.name} and your team.
+                    </p>
+                  </div>
+                  <input
+                    type="text"
+                    value={auditSearch}
+                    onChange={(e) => setAuditSearch(e.target.value)}
+                    placeholder="Filter activity..."
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6]"
                   />
-                )}
-                {page === "rule-editor" && (
-                  <RuleEditorPage
-                    key={editingRuleId ?? "new"}
-                    id={editingRuleId}
-                    nav={alertsNav}
-                  />
-                )}
-                {page === "audit" && <AuditLogPage nav={alertsNav} />}
-                {page === "notifications" && <NotificationsPage nav={alertsNav} />}
+                </div>
+
+                <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-slate-100 bg-[#fafafa]">
+                      <tr>
+                        <th className="py-3 px-6 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          Member
+                        </th>
+                        <th className="py-3 px-6 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          Action
+                        </th>
+                        <th className="py-3 px-6 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
+                          Timestamp
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredAuditLogs.length === 0 ? (
+                        <tr>
+                          <td colSpan={3} className="py-10 text-center text-slate-400 text-sm">
+                            No audit log entries recorded for your account yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredAuditLogs.map((log) => (
+                          <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="py-4 px-6">
+                              <p className="font-semibold text-slate-900 text-sm">{log.memberName}</p>
+                              <p className="text-xs text-slate-400 mt-0.5">{log.memberRole}</p>
+                            </td>
+                            <td className="py-4 px-6 text-sm text-slate-600">{log.activity}</td>
+                            <td className="py-4 px-6 text-sm text-slate-400 text-right whitespace-nowrap">
+                              {formatDateTime(log.when)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </main>
         </div>
-        <Toaster />
       </div>
 
       {/* Sign Out Confirmation Modal */}
