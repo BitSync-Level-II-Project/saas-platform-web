@@ -8,7 +8,7 @@ export type CollectedRecordSummary = {
   templateId: string;
   templateVersion: number;
   templateName: string;
-  warehouse: string;
+  site: string;
   location: string;
   submittedBy: string;
   source: "worker" | "stationed";

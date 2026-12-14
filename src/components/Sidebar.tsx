@@ -13,7 +13,7 @@ export default function Sidebar() {
   const navItems = [
     { name: 'Overview', icon: LayoutDashboard, active: false },
     { name: 'Supervisors', icon: Users, active: false },
-    { name: 'Warehouses', icon: Building2, active: true },
+    { name: 'Sites', icon: Building2, active: true },
     { name: 'Templates', icon: FileText, active: false },
     { name: 'Tasks', icon: ClipboardList, active: false },
     { name: 'Collected data', icon: BarChart3, active: false },

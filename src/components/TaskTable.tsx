@@ -13,7 +13,7 @@ export function TaskTable({ tasks, onOpen }: Props) {
         <thead>
           <tr>
             <th>Task</th>
-            <th>Warehouse</th>
+            <th>Site</th>
             <th>Supervisor</th>
             <th>Due</th>
             <th>Status</th>
@@ -27,7 +27,7 @@ export function TaskTable({ tasks, onOpen }: Props) {
                 <div className="task-title">{t.title}</div>
                 <div className="task-code">{t.code}</div>
               </td>
-              <td>{t.warehouse}</td>
+              <td>{t.site}</td>
               <td>{t.supervisor}</td>
               <td>{formatDue(t.dueDate)}</td>
               <td><span className={statusClass(t.status)}>{t.status}</span></td>

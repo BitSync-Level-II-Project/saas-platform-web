@@ -31,7 +31,7 @@ export type TemplateDetails = {
   name: string
   industry: string
   process: string
-  warehouse: string
+  site: string
   description: string
 }
 

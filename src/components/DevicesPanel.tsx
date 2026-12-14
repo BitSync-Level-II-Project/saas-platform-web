@@ -59,7 +59,7 @@ export function DevicesPanel() {
             return (
               <tr key={p.id}>
                 <td>{p.name}</td>
-                <td>{p.warehouse} / {p.location}</td>
+                <td>{p.site} / {p.location}</td>
                 <td>{p.sensors}</td>
                 <td>
                   <span className={`pill ${p.available ? 'sup-active' : 'sup-pending'}`}>

@@ -1,71 +1,77 @@
-import type { Warehouse } from '../types';
+import type { Site } from '../types';
 
-interface WarehouseTableProps {
-  warehouses: Warehouse[];
+interface SiteTableProps {
+  sites: Site[];
   total?: number;
   currentPage?: number;
   totalPages?: number;
   limit?: number;
   onPageChange?: (page: number) => void;
-  onOpenWarehouse?: (warehouse: Warehouse) => void;
-  onDeleteWarehouse?: (warehouse: Warehouse) => void;
+  onOpenSite?: (site: Site) => void;
+  onDeleteSite?: (site: Site) => void;
 }
 
-export default function WarehouseTable({
-  warehouses,
-  total = warehouses.length,
+export default function SiteTable({
+  sites,
+  total = sites.length,
   currentPage = 1,
   totalPages = 1,
   limit = 10,
   onPageChange,
-  onOpenWarehouse,
-  onDeleteWarehouse,
-}: WarehouseTableProps) {
+  onOpenSite,
+  onDeleteSite,
+}: SiteTableProps) {
   const startRecord = total === 0 ? 0 : (currentPage - 1) * limit + 1;
   const endRecord = Math.min(currentPage * limit, total);
 
   return (
     <div className="table-container">
-      <table className="warehouse-table">
+      <table className="site-table">
         <thead>
           <tr>
-            <th className="table-th">Warehouse</th>
+            <th className="table-th">Site</th>
             <th className="table-th">Locations</th>
             <th className="table-th">Supervisor</th>
             <th className="table-th">Status</th>
-            <th className="table-th text-right">Actions</th>
+            <th className="table-th text-right"></th>
           </tr>
         </thead>
         <tbody>
-          {warehouses.length === 0 ? (
+          {sites.length === 0 ? (
             <tr>
               <td colSpan={5} className="empty-state">
-                No warehouses found matching your search.
+                No sites found matching your search.
               </td>
             </tr>
           ) : (
-            warehouses.map((warehouse) => (
-              <tr key={warehouse.id} className="table-row">
-                {/* Warehouse Name and City */}
+            sites.map((site) => (
+              <tr key={site.id} className="table-row">
+                {/* Site Name and City */}
                 <td className="table-td">
-                  <div className="warehouse-name">{warehouse.name}</div>
-                  <div className="warehouse-city">{warehouse.city}</div>
+                  <div className="site-name">{site.name}</div>
+                  <div className="site-city">{site.city}</div>
                 </td>
 
                 {/* Locations Count */}
                 <td className="table-td text-muted">
-                  {warehouse.locations}
+                  {site.locations}
                 </td>
 
                 {/* Supervisor Name */}
                 <td className="table-td text-dark">
-                  {warehouse.supervisor}
+                  {site.supervisor}
                 </td>
 
                 {/* Status Badge */}
                 <td className="table-td">
-                  <span className="badge-active">
-                    {warehouse.status}
+                  <span
+                    className={
+                      site.status === 'Active'
+                        ? 'badge-active'
+                        : 'badge-inactive'
+                    }
+                  >
+                    {site.status}
                   </span>
                 </td>
 
@@ -74,19 +80,21 @@ export default function WarehouseTable({
                   <div className="table-actions">
                     <button
                       className="btn-open"
-                      onClick={() => onOpenWarehouse?.(warehouse)}
+                      onClick={() => onOpenSite?.(site)}
                       type="button"
                     >
                       Open
                     </button>
-                    <button
-                      className="btn-delete"
-                      onClick={() => onDeleteWarehouse?.(warehouse)}
-                      type="button"
-                      title="Delete warehouse"
-                    >
-                      Delete
-                    </button>
+                    {onDeleteSite && (
+                      <button
+                        className="btn-delete"
+                        onClick={() => onDeleteSite(site)}
+                        type="button"
+                        title="Delete site"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -98,13 +106,13 @@ export default function WarehouseTable({
       {/* Record Counter & Pagination Controls Footer */}
       <div className="table-footer">
         <div className="table-footer-info">
-          {total === 0
-            ? '0 records'
+          {totalPages <= 1
+            ? `${total} ${total === 1 ? 'record' : 'records'}`
             : `Showing ${startRecord}–${endRecord} of ${total} records`}
         </div>
 
         {totalPages > 1 && onPageChange && (
-          <nav className="pagination-controls" aria-label="Warehouse pagination">
+          <nav className="pagination-controls" aria-label="Site pagination">
             <button
               type="button"
               className="pagination-btn"

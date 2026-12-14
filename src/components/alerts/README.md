@@ -37,7 +37,7 @@ Sample data resets when you refresh the page.
 ## Connecting to the real backend later
 
 Set `VITE_USE_MOCK=false` and `VITE_API_URL`. Each function in `api/alertsApi.ts` already has the
-real request next to the sample one. Point `getReference()` at the warehouses, devices and templates
+real request next to the sample one. Point `getReference()` at the sites, devices and templates
 endpoints of the other modules, and replace `session.ts` with the real login.
 
 ## Not built yet

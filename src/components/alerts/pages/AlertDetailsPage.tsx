@@ -111,7 +111,7 @@ export function AlertDetailsPage({ id, nav }: { id: string; nav: Nav }) {
 
         <Section title="Where and which rule">
           <dl className="al-dl">
-            <dt>Warehouse</dt><dd>{lookups.site(a.siteId)}</dd>
+            <dt>Site</dt><dd>{lookups.site(a.siteId)}</dd>
             <dt>Location</dt><dd>{lookups.location(a.locationId)}</dd>
             <dt>Device</dt><dd>{lookups.device(a.deviceId)}</dd>
             <dt>Rule</dt>

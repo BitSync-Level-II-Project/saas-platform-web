@@ -122,7 +122,7 @@ export interface AuditLog {
   createdAt: string
 }
 
-// Reference data owned by other modules (users, warehouses and devices, templates).
+// Reference data owned by other modules (users, sites and devices, templates).
 // Replace the mock with their real endpoints when those modules are merged.
 export interface Tenant { id: string; name: string }
 export interface User { id: string; name: string; role: Role }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Bell,
+  Building2,
   ChartNoAxesColumn,
   ClipboardList,
   FileText,
@@ -10,7 +11,6 @@ import {
   LogOut,
   Sliders,
   UsersRound,
-  Warehouse as WarehouseIcon,
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -21,18 +21,19 @@ import "../../TaskModule.css";
 import siteTraceLogo from "../../assets/SiteTrace-logo.svg";
 import { TemplatesModule } from "../../components/TemplateModule";
 import { CollectedDataPage } from "../../components/collected-data/CollectedDataPage";
-import { sampleCollectedRecords } from "../../components/collected-data/sampleCollectedRecords";
-import type { ReviewDecision } from "../../components/collected-data/collectedDataTypes";
+import type { CollectedRecordSummary } from "../../components/collected-data/collectedDataTypes";
+import { listSubmissions } from "../../services/submissionsApi";
 import "../../ModuleCompletion.css";
 
-// Deemantha's Warehouse Module (Module 2)
-import "../../WarehouseModule.css";
-import WarehouseFilters from "../../components/WarehouseFilters";
-import WarehouseTable from "../../components/WarehouseTable";
-import WarehouseDetail from "../../components/WarehouseDetail";
-import AddWarehouseModal from "../../components/AddWarehouseModal";
-import { warehouseService } from "../../services/warehouseService";
-import type { Warehouse } from "../../types";
+// Deemantha's Site Module (Module 2)
+import "../../SiteModule.css";
+import SiteFilters from "../../components/SiteFilters";
+import SiteTable from "../../components/SiteTable";
+import SiteDetail from "../../components/SiteDetail";
+import AddSiteModal from "../../components/AddSiteModal";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import { siteService } from "../../services/siteService";
+import type { Site } from "../../types";
 
 // Task Management Module (Module 4)
 import { OverviewPage } from "../../components/OverviewPage";
@@ -64,7 +65,7 @@ import { useSessionUser } from "../../components/alerts/session";
 type Page =
   | "overview"
   | "supervisors"
-  | "warehouses"
+  | "sites"
   | "templates"
   | "tasks"
   | "create"
@@ -79,7 +80,7 @@ type Page =
 const menuItems = [
   { label: "Overview", icon: House },
   { label: "Supervisors", icon: UsersRound },
-  { label: "Warehouses", icon: WarehouseIcon },
+  { label: "Sites", icon: Building2 },
   { label: "Templates", icon: FileText },
   { label: "Tasks", icon: ClipboardList },
   { label: "Collected data", icon: ChartNoAxesColumn },
@@ -90,7 +91,7 @@ const menuItems = [
 const PAGE_OF: Record<string, Page> = {
   Overview: "overview",
   Supervisors: "supervisors",
-  Warehouses: "warehouses",
+  Sites: "sites",
   Templates: "templates",
   Tasks: "tasks",
   "Collected data": "collected",
@@ -101,6 +102,10 @@ const PAGE_OF: Record<string, Page> = {
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
+
+function normalizeModuleKey(key: string): string {
+  return key === "warehouses" ? "sites" : key;
+}
 
 function ManagerShell() {
   const navigate = useNavigate();
@@ -115,13 +120,17 @@ function ManagerShell() {
     logout,
   } = useAuth();
 
-  const allowedModules = user?.viewConfig?.allowedModules?.length
+  const rawAllowed = user?.viewConfig?.allowedModules?.length
     ? user.viewConfig.allowedModules
     : Object.values(PAGE_OF);
+  const allowedModules = Array.from(new Set(rawAllowed.map(normalizeModuleKey)));
 
+  const normalizedDefault = user?.viewConfig?.defaultLanding
+    ? normalizeModuleKey(user.viewConfig.defaultLanding)
+    : undefined;
   const initialLanding = (
-    user?.viewConfig?.defaultLanding && allowedModules.includes(user.viewConfig.defaultLanding)
-      ? user.viewConfig.defaultLanding
+    normalizedDefault && allowedModules.includes(normalizedDefault)
+      ? normalizedDefault
       : allowedModules[0] || "overview"
   ) as Page;
 
@@ -136,7 +145,7 @@ function ManagerShell() {
     const corePages: Page[] = [
       "overview",
       "supervisors",
-      "warehouses",
+      "sites",
       "templates",
       "tasks",
       "collected",
@@ -154,93 +163,145 @@ function ManagerShell() {
   const [selectedAlertId, setSelectedAlertId] = useState<string>("");
   const [editingRuleId, setEditingRuleId] = useState<string | undefined>(undefined);
 
-  // Collected data module
-  const [records, setRecords] = useState(sampleCollectedRecords);
+  // Collected data module (Live PostgreSQL API)
+  const [recordsRefresh, setRecordsRefresh] = useState(0);
+  const [recordsResult, setRecordsResult] = useState<{
+    key: string;
+    items: CollectedRecordSummary[];
+    error: string | null;
+  }>({ key: "", items: [], error: null });
+
+  const recordsRequestKey =
+    page === "collected" ? `collected:${recordsRefresh}` : "";
+  const isLoadingRecords =
+    page === "collected" && recordsResult.key !== recordsRequestKey;
+  const records = isLoadingRecords ? [] : recordsResult.items;
+  const recordsError = isLoadingRecords ? null : recordsResult.error;
+
+  useEffect(() => {
+    if (page !== "collected") return;
+    const controller = new AbortController();
+    const requestKey = `collected:${recordsRefresh}`;
+
+    listSubmissions(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setRecordsResult({ key: requestKey, items, error: null });
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setRecordsResult({
+            key: requestKey,
+            items: [],
+            error:
+              err instanceof Error
+                ? err.message
+                : "Cannot connect to the API. Check that the backend is running.",
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [page, recordsRefresh]);
 
   // -------------------------------------------------------------
-  // Deemantha's Warehouse Management State (Live PostgreSQL API)
+  // Deemantha's Site Management State (Live PostgreSQL API)
   // -------------------------------------------------------------
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
-  const [isLoadingWarehouses, setIsLoadingWarehouses] = useState(true);
-  const [warehouseError, setWarehouseError] = useState<string | null>(null);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
+  const [siteError, setSiteError] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(null);
-  const [warehouseSearchTerm, setWarehouseSearchTerm] = useState("");
-  const [warehouseStatusFilter, setWarehouseStatusFilter] = useState<string>("All");
-  const [warehousePage, setWarehousePage] = useState(1);
-  const [warehouseLimit] = useState(10);
-  const [warehouseTotal, setWarehouseTotal] = useState(0);
-  const [warehouseTotalPages, setWarehouseTotalPages] = useState(1);
-  const [isAddWarehouseModalOpen, setIsAddWarehouseModalOpen] = useState(false);
+  const [selectedSite, setSelectedSite] = useState<Site | null>(null);
+  const [siteSearchTerm, setSiteSearchTerm] = useState("");
+  const [siteStatusFilter, setSiteStatusFilter] = useState<string>("All");
+  const [sitePage, setSitePage] = useState(1);
+  const [siteLimit] = useState(10);
+  const [siteTotal, setSiteTotal] = useState(0);
+  const [siteTotalPages, setSiteTotalPages] = useState(1);
+  const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
+  const [siteToDelete, setSiteToDelete] = useState<Site | null>(null);
+  const [isDeletingSite, setIsDeletingSite] = useState(false);
+  const [deleteSiteError, setDeleteSiteError] = useState<string | null>(null);
 
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1);
 
   useEffect(() => {
-    let isMounted = true;
-    const fetchWarehouses = async () => {
-      try {
-        setIsLoadingWarehouses(true);
-        setWarehouseError(null);
-        const data = await warehouseService.getWarehouses(
-          warehouseSearchTerm,
-          warehouseStatusFilter,
-          warehousePage,
-          warehouseLimit
-        );
-        if (isMounted) {
-          setWarehouses(data.items);
-          setWarehouseTotal(data.total);
-          setWarehouseTotalPages(data.totalPages);
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          setWarehouseError(err.message || "Failed to load warehouses");
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoadingWarehouses(false);
-        }
-      }
-    };
+    let isCancelled = false;
 
-    fetchWarehouses();
+    siteService
+      .getSites(siteSearchTerm, siteStatusFilter, sitePage, siteLimit)
+      .then((data) => {
+        if (!isCancelled) {
+          if (data.total > 0 && sitePage > data.totalPages) {
+            setSitePage(data.totalPages);
+            return;
+          }
+          setSites(data.items);
+          setSiteTotal(data.total);
+          setSiteTotalPages(data.totalPages);
+          setSiteError(null);
+          setIsLoadingSites(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!isCancelled) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : "Failed to connect to backend API";
+          setSiteError(msg);
+          setSites([]);
+          setSiteTotal(0);
+          setSiteTotalPages(1);
+          setIsLoadingSites(false);
+        }
+      });
 
     return () => {
-      isMounted = false;
+      isCancelled = true;
     };
-  }, [
-    refreshTrigger,
-    warehouseSearchTerm,
-    warehouseStatusFilter,
-    warehousePage,
-    warehouseLimit,
-  ]);
+  }, [refreshTrigger, siteSearchTerm, siteStatusFilter, sitePage, siteLimit]);
 
-  const handleAddWarehouse = async (data: {
+  const handleAddSite = async (data: {
     name: string;
     city: string;
     address?: string;
     supervisor: string;
   }) => {
-    try {
-      await warehouseService.addWarehouse(data);
-      setIsAddWarehouseModalOpen(false);
-      triggerRefresh();
-    } catch (err: any) {
-      alert(`Error creating warehouse: ${err.message}`);
-    }
+    await siteService.addSite(data);
+    setIsAddSiteModalOpen(false);
+    triggerRefresh();
   };
 
-  const handleDeleteWarehouse = async (warehouse: Warehouse) => {
-    if (confirm(`Are you sure you want to delete ${warehouse.name}?`)) {
-      try {
-        await warehouseService.deleteWarehouse(warehouse.id);
-        setSelectedWarehouse(null);
-        triggerRefresh();
-      } catch (err: any) {
-        alert(`Error deleting warehouse: ${err.message}`);
+  const handleDeleteSite = (site: Site) => {
+    setDeleteSiteError(null);
+    setSiteToDelete(site);
+  };
+
+  const handleConfirmDeleteSite = async () => {
+    if (!siteToDelete) return;
+    setIsDeletingSite(true);
+    setDeleteSiteError(null);
+
+    try {
+      await siteService.deleteSite(siteToDelete.id);
+      if (selectedSite && selectedSite.id === siteToDelete.id) {
+        setSelectedSite(null);
       }
+      setSiteToDelete(null);
+      if (sites.length === 1 && sitePage > 1) {
+        setSitePage((prev) => Math.max(1, prev - 1));
+      } else {
+        triggerRefresh();
+      }
+    } catch (err: unknown) {
+      setDeleteSiteError(
+        err instanceof Error ? err.message : "Failed to delete site",
+      );
+    } finally {
+      setIsDeletingSite(false);
     }
   };
 
@@ -257,7 +318,7 @@ function ManagerShell() {
     id: u.id,
     name: u.name,
     email: u.email,
-    warehouse: (u.scope || "Unassigned").replace(/\s+warehouse$/i, ""),
+    site: (u.scope || "Unassigned").replace(/\s+(warehouse|site)$/i, ""),
     status: u.status === "Active" ? "Active" : "Pending",
     activationSent: u.status === "Pending",
   }));
@@ -308,7 +369,7 @@ function ManagerShell() {
       name: data.name,
       email: data.email,
       role: "SUPERVISOR",
-      scope: `${data.warehouse} warehouse`,
+      scope: `${data.site} site`,
     });
     if (!res.success) {
       alert(res.error || "Failed to register supervisor in database.");
@@ -325,16 +386,16 @@ function ManagerShell() {
   const reviewSubmission = (
     id: string,
     decision: "Approved" | "Rejected",
-    note: string
+    note: string,
   ) => {
     setSubmissions((prev) =>
       prev.map((s) =>
-        s.id === id ? { ...s, status: decision, reviewNote: note } : s
-      )
+        s.id === id ? { ...s, status: decision, reviewNote: note } : s,
+      ),
     );
     const event: ReviewEvent = {
       at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      by: "Manager",
+      by: user?.name || "Manager",
       action: decision,
       note,
     };
@@ -351,25 +412,6 @@ function ManagerShell() {
     if (task) {
       updateTask(task.id, { assignee: worker, status: "In progress" });
     }
-  };
-
-  const handleReviewRecord = async (
-    id: string,
-    status: ReviewDecision,
-    note: string
-  ) => {
-    setRecords((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              reviewStatus: status,
-              reviewNote: note,
-              reviewedAt: new Date().toISOString(),
-            }
-          : r
-      )
-    );
   };
 
   const current = tasks.find((t) => t.id === taskId);
@@ -469,8 +511,8 @@ function ManagerShell() {
                     disabled={isTemplateEditing}
                     className={`nav-item ${isActive ? "nav-item--active" : ""}`}
                     onClick={() => {
-                      if (target === "warehouses") {
-                        setSelectedWarehouse(null);
+                      if (target === "sites") {
+                        setSelectedSite(null);
                       }
                       if (target === "alerts") {
                         alertsNav.openAlerts();
@@ -558,126 +600,136 @@ function ManagerShell() {
               <TemplatesModule onEditingChange={setIsTemplateEditing} />
             )}
 
-            {/* TAB 2: COLLECTED DATA */}
+            {/* TAB 2: COLLECTED DATA (Live PostgreSQL Submissions API) */}
             {page === "collected" && (
-              <CollectedDataPage records={records} onReview={handleReviewRecord} />
+              <CollectedDataPage
+                records={records}
+                loading={isLoadingRecords}
+                error={recordsError}
+                onRefresh={() => setRecordsRefresh((n) => n + 1)}
+              />
             )}
 
-            {/* TAB 3: WAREHOUSES MODULE (Module 2) */}
-            {page === "warehouses" &&
-              (selectedWarehouse ? (
-                <WarehouseDetail
-                  warehouse={{
-                    ...selectedWarehouse,
-                    locations: warehouseService.getLocations(selectedWarehouse.id).length,
-                  }}
-                  onBack={() => {
-                    setSelectedWarehouse(null);
-                    triggerRefresh();
-                  }}
-                  onLocationAdded={triggerRefresh}
-                  onWarehouseUpdated={(updated) => {
-                    setSelectedWarehouse(updated);
-                    triggerRefresh();
-                  }}
-                  onDeleteWarehouse={handleDeleteWarehouse}
-                />
-              ) : (
-                <section className="warehouses-section">
-                  <header
-                    className="page-header"
-                    style={{ marginBottom: "1.5rem" }}
-                  >
-                    <h1
-                      className="page-title"
-                      style={{ fontSize: "1.5rem", fontWeight: 700 }}
-                    >
-                      Warehouses
-                    </h1>
-                    <p
-                      className="page-subtitle"
-                      style={{ color: "#64748B", fontSize: "0.875rem" }}
-                    >
-                      Manage warehouses and their locations.
-                    </p>
-                  </header>
-
-                  <WarehouseFilters
-                    searchTerm={warehouseSearchTerm}
-                    onSearchChange={(term) => {
-                      setWarehouseSearchTerm(term);
-                      setWarehousePage(1);
+            {/* TAB 3: SITES MODULE (Module 2) */}
+            {page === "sites" && (
+              <>
+                {selectedSite ? (
+                  <SiteDetail
+                    site={selectedSite}
+                    onBack={() => {
+                      setSelectedSite(null);
+                      triggerRefresh();
                     }}
-                    statusFilter={warehouseStatusFilter}
-                    onStatusChange={(status) => {
-                      setWarehouseStatusFilter(status);
-                      setWarehousePage(1);
+                    onLocationAdded={triggerRefresh}
+                    onSiteUpdated={(updated) => {
+                      setSelectedSite(updated);
+                      triggerRefresh();
                     }}
-                    onAddClick={() => setIsAddWarehouseModalOpen(true)}
+                    onDeleteSite={handleDeleteSite}
                   />
+                ) : (
+                  <section className="sites-section">
+                    <header className="page-header" style={{ marginBottom: "1.5rem" }}>
+                      <h1 className="page-title" style={{ fontSize: "1.5rem", fontWeight: 700 }}>
+                        Sites
+                      </h1>
+                      <p className="page-subtitle" style={{ color: "#64748B", fontSize: "0.875rem" }}>
+                        Manage sites and their locations.
+                      </p>
+                    </header>
 
-                  {warehouseError && (
-                    <div
-                      style={{
-                        backgroundColor: "#FEE2E2",
-                        color: "#B91C1C",
-                        padding: "12px 16px",
-                        borderRadius: "8px",
-                        marginBottom: "1rem",
+                    <SiteFilters
+                      searchTerm={siteSearchTerm}
+                      onSearchChange={(term) => {
+                        setSiteSearchTerm(term);
+                        setSitePage(1);
                       }}
-                    >
-                      {warehouseError}
-                    </div>
-                  )}
-
-                  {isLoadingWarehouses && warehouses.length === 0 ? (
-                    <div
-                      style={{
-                        padding: "40px",
-                        textAlign: "center",
-                        color: "#6B7280",
+                      statusFilter={siteStatusFilter}
+                      onStatusChange={(status) => {
+                        setSiteStatusFilter(status);
+                        setSitePage(1);
                       }}
-                    >
-                      Loading warehouses from database...
-                    </div>
-                  ) : (
-                    <WarehouseTable
-                      warehouses={warehouses}
-                      total={warehouseTotal}
-                      currentPage={warehousePage}
-                      totalPages={warehouseTotalPages}
-                      limit={warehouseLimit}
-                      onPageChange={(p) => setWarehousePage(p)}
-                      onOpenWarehouse={(warehouse) =>
-                        setSelectedWarehouse(warehouse)
-                      }
-                      onDeleteWarehouse={handleDeleteWarehouse}
+                      onAddClick={() => setIsAddSiteModalOpen(true)}
                     />
-                  )}
 
-                  <AddWarehouseModal
-                    isOpen={isAddWarehouseModalOpen}
-                    onClose={() => setIsAddWarehouseModalOpen(false)}
-                    onAddWarehouse={handleAddWarehouse}
-                  />
-                </section>
-              ))}
+                    {siteError && (
+                      <div
+                        style={{
+                          backgroundColor: "#FEE2E2",
+                          color: "#B91C1C",
+                          padding: "12px 16px",
+                          borderRadius: "8px",
+                          marginBottom: "1rem",
+                        }}
+                      >
+                        {siteError}
+                      </div>
+                    )}
+
+                    {isLoadingSites && sites.length === 0 ? (
+                      <div
+                        style={{
+                          padding: "40px",
+                          textAlign: "center",
+                          color: "#6B7280",
+                        }}
+                      >
+                        Loading sites from database...
+                      </div>
+                    ) : (
+                      <SiteTable
+                        sites={sites}
+                        total={siteTotal}
+                        currentPage={sitePage}
+                        totalPages={siteTotalPages}
+                        limit={siteLimit}
+                        onPageChange={(p) => setSitePage(p)}
+                        onOpenSite={(site) => setSelectedSite(site)}
+                        onDeleteSite={handleDeleteSite}
+                      />
+                    )}
+
+                    <AddSiteModal
+                      isOpen={isAddSiteModalOpen}
+                      onClose={() => setIsAddSiteModalOpen(false)}
+                      onAddSite={handleAddSite}
+                    />
+                  </section>
+                )}
+
+                <ConfirmDeleteModal
+                  isOpen={siteToDelete !== null}
+                  title="Delete Site"
+                  itemName={siteToDelete?.name || ""}
+                  itemType="site"
+                  isDeleting={isDeletingSite}
+                  errorMessage={deleteSiteError}
+                  onConfirm={handleConfirmDeleteSite}
+                  onClose={() => {
+                    if (!isDeletingSite) {
+                      setSiteToDelete(null);
+                      setDeleteSiteError(null);
+                    }
+                  }}
+                />
+              </>
+            )}
 
             {/* TAB 4: TASK MANAGEMENT & SUPERVISORS (Module 4) */}
             {isM4Page && (
               <div className="m4">
                 {page === "overview" && (
                   <OverviewPage
-                    warehouses={warehouses}
+                    sites={sites}
                     supervisorsCount={supervisors.length}
                     tasksCount={tasks.length}
                     openAlertsCount={openAccountAlerts}
                     showKpiCards={showKpiCards}
                     customWelcomeNote={user?.viewConfig?.customWelcomeNote}
                     onViewAlert={() => alertsNav.openAlerts()}
-                    onNavigateWarehouses={() => {
-                      if (allowedModules.includes("warehouses")) {
-                        setPage("warehouses");
+                    onNavigateSites={() => {
+                      if (allowedModules.includes("sites")) {
+                        setPage("sites");
                       }
                     }}
                   />
@@ -720,7 +772,7 @@ function ManagerShell() {
               </div>
             )}
 
-            {/* TAB 7: ALERTS, RULES, NOTIFICATIONS & AUDIT LOG (Module 5) */}
+            {/* TAB 5: ALERTS, RULES, NOTIFICATIONS & AUDIT LOG (Module 5) */}
             {isAlertsPage && (
               <div className="alerts-module">
                 {page === "alerts" && (
@@ -753,7 +805,7 @@ function ManagerShell() {
         <Toaster />
       </div>
 
-      {/* Figma Screen #3: Sign Out Confirmation Modal */}
+      {/* Sign Out Confirmation Modal */}
       {isSignOutModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in"
@@ -782,7 +834,6 @@ function ManagerShell() {
               </button>
             </div>
 
-            {/* User Identity Box */}
             <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2 mb-6">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#ede9fe] text-[#5542f6] flex items-center justify-center font-bold text-sm border border-purple-200">
@@ -821,6 +872,7 @@ function ManagerShell() {
           </div>
         </div>
       )}
+
       {/* Personal Workspace View Customization Modal */}
       <ViewConfigModal
         isOpen={isCustomizeViewOpen}

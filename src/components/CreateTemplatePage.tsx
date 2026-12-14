@@ -1,7 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import "./CreateTemplatePage.css";
 import { FieldToolbox } from "./FieldToolbox";
+import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { validateTemplate } from "./validateTemplate";
+import { siteService } from "../services/siteService";
+import type { Site } from "../types";
 
 import type {
   FieldType,
@@ -33,16 +36,32 @@ export function CreateTemplatePage({
   onSaved,
   onPersist,
 }: CreateTemplatePageProps) {
-  const [details, setDetails] = useState<TemplateDetails>(
-    () =>
-      initialDraft?.details ?? {
-        name: "",
-        industry: "",
-        process: "",
-        warehouse: "",
-        description: "",
-      },
+  const [details, setDetails] = useState<TemplateDetails>(() =>
+    normalizeTemplateDetails(initialDraft?.details),
   );
+  const [sites, setSites] = useState<Site[]>([]);
+  const [isLoadingSites, setIsLoadingSites] = useState(true);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    siteService
+      .getSites("", "Active", 1, 100)
+      .then((res) => {
+        if (isCancelled) return;
+        setSites(res.items ?? []);
+        setIsLoadingSites(false);
+      })
+      .catch(() => {
+        if (isCancelled) return;
+        setSites([]);
+        setIsLoadingSites(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   function updateDetail(field: keyof TemplateDetails, value: string) {
     setDetails((current) => ({
@@ -313,7 +332,7 @@ export function CreateTemplatePage({
                 }
               >
                 <option value="">Select Industry</option>
-                <option value="warehouse">Warehouse</option>
+                <option value="facility-operations">Facility &amp; Site Operations</option>
                 <option value="manufacturing">Manufacturing</option>
                 <option value="logistics">Logistics</option>
               </select>
@@ -336,17 +355,35 @@ export function CreateTemplatePage({
             </label>
 
             <label>
-              Applicable warehouses
+              Applicable sites
               <select
-                value={details.warehouse}
+                value={details.site}
                 onChange={(event) =>
-                  updateDetail("warehouse", event.currentTarget.value)
+                  updateDetail("site", event.currentTarget.value)
                 }
+                disabled={isLoadingSites || (sites.length === 0 && details.site === "")}
               >
-                <option value="">Select warehouse</option>
-                <option value="all">All warehouses</option>
-                <option value="colombo">Colombo warehouse</option>
-                <option value="galle">Galle warehouse</option>
+                {isLoadingSites ? (
+                  <option value="">Loading sites…</option>
+                ) : sites.length === 0 ? (
+                  <option value="">No sites available</option>
+                ) : (
+                  <>
+                    <option value="">Select site</option>
+                    <option value="all">All sites</option>
+                    {sites.map((s) => (
+                      <option key={s.id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </>
+                )}
+                {details.site !== "" &&
+                  (sites.length === 0 ||
+                    (details.site !== "all" &&
+                      !sites.some((s) => s.name === details.site))) && (
+                    <option value={details.site}>{details.site}</option>
+                  )}
               </select>
             </label>
 

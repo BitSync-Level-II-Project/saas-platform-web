@@ -69,7 +69,7 @@ function AlertList({ nav, state }: { nav: Nav; state: 'open' | 'resolved' }) {
     { key: 'sev', header: 'Severity', render: (a) => <SeverityBadge level={a.severity} /> },
     { key: 'status', header: 'Status', render: (a) => <StatusBadge status={a.status} /> },
     {
-      key: 'where', header: 'Warehouse',
+      key: 'where', header: 'Site',
       render: (a) => (<>{lookups.site(a.siteId)}<div className="al-sub">{lookups.location(a.locationId)} · {lookups.device(a.deviceId)}</div></>),
     },
     { key: 'time', header: 'Raised', render: (a) => <span title={formatDateTime(a.createdAt)}>{timeAgo(a.createdAt, now)}</span> },
@@ -95,8 +95,8 @@ function AlertList({ nav, state }: { nav: Nav; state: 'open' | 'resolved' }) {
             {OPEN_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>
         )}
-        <select className="input status-filter" aria-label="Warehouse" value={siteId} onChange={(e) => { setSiteId(e.target.value); setPage(1) }}>
-          <option value="">All warehouses</option>
+        <select className="input status-filter" aria-label="Site" value={siteId} onChange={(e) => { setSiteId(e.target.value); setPage(1) }}>
+          <option value="">All sites</option>
           {lookups.ref?.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <span className="spacer" />

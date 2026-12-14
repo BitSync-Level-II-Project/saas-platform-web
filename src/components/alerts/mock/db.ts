@@ -24,9 +24,9 @@ const users: User[] = [
   { id: 'u-supervisor', name: 'Malith Senanayake', role: 'SUPERVISOR' },
 ]
 const sites: Site[] = [
-  { id: 's-colombo', name: 'Colombo warehouse' },
-  { id: 's-kandy', name: 'Kandy warehouse' },
-  { id: 's-galle', name: 'Galle warehouse' },
+  { id: 's-colombo', name: 'Colombo site' },
+  { id: 's-kandy', name: 'Kandy site' },
+  { id: 's-galle', name: 'Galle site' },
 ]
 const locations: Location[] = [
   { id: 'l-machine', siteId: 's-colombo', name: 'Machine room' },

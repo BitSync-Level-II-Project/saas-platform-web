@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
-interface AddWarehouseModalProps {
+interface AddSiteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddWarehouse: (data: {
+  onAddSite: (data: {
     name: string;
     city: string;
     address?: string;
@@ -12,11 +12,11 @@ interface AddWarehouseModalProps {
   }) => Promise<void>;
 }
 
-export default function AddWarehouseModal({
+export default function AddSiteModal({
   isOpen,
   onClose,
-  onAddWarehouse,
-}: AddWarehouseModalProps) {
+  onAddSite,
+}: AddSiteModalProps) {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
@@ -48,14 +48,14 @@ export default function AddWarehouseModal({
     const trimmedCity = city.trim();
 
     if (!trimmedName || !trimmedCity) {
-      setErrorMessage('Please fill in both the warehouse name and city.');
+      setErrorMessage('Please fill in both the site name and city.');
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      await onAddWarehouse({
+      await onAddSite({
         name: trimmedName,
         city: trimmedCity,
         address: address.trim(),
@@ -74,7 +74,7 @@ export default function AddWarehouseModal({
       const msg =
         err instanceof Error
           ? err.message
-          : 'Failed to create warehouse. Please try again.';
+          : 'Failed to create site. Please try again.';
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
@@ -83,22 +83,22 @@ export default function AddWarehouseModal({
 
   return (
     <div
-      className="warehouse-modal modal-overlay"
+      className="site-modal modal-overlay"
       onClick={() => !isSubmitting && onClose()}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="add-warehouse-title"
+      aria-labelledby="add-site-title"
     >
       {/* Modal Box */}
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="modal-header">
           <div>
-            <h2 id="add-warehouse-title" className="modal-title">
-              Add warehouse
+            <h2 id="add-site-title" className="modal-title">
+              Add site
             </h2>
             <p className="modal-subtitle">
-              Register a warehouse, then add its capture locations.
+              Register a site, then add its capture locations.
             </p>
           </div>
           <button
@@ -121,16 +121,16 @@ export default function AddWarehouseModal({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="modal-form">
-          {/* Warehouse Name */}
+          {/* Site Name */}
           <div className="form-group">
-            <label className="form-label" htmlFor="warehouse-name">
-              Warehouse name
+            <label className="form-label" htmlFor="site-name">
+              Site name
             </label>
             <input
-              id="warehouse-name"
+              id="site-name"
               type="text"
               className="form-input"
-              placeholder="Kurunegala warehouse"
+              placeholder="Kurunegala site"
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={isSubmitting}
@@ -140,11 +140,11 @@ export default function AddWarehouseModal({
 
           {/* City / Area */}
           <div className="form-group">
-            <label className="form-label" htmlFor="warehouse-city">
+            <label className="form-label" htmlFor="site-city">
               City / area
             </label>
             <input
-              id="warehouse-city"
+              id="site-city"
               type="text"
               className="form-input"
               placeholder="Kurunegala, Sri Lanka"
@@ -157,14 +157,14 @@ export default function AddWarehouseModal({
 
           {/* Address (Optional) */}
           <div className="form-group">
-            <label className="form-label" htmlFor="warehouse-address">
+            <label className="form-label" htmlFor="site-address">
               Address (optional)
             </label>
             <input
-              id="warehouse-address"
+              id="site-address"
               type="text"
               className="form-input"
-              placeholder="Enter warehouse address"
+              placeholder="Enter site address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               disabled={isSubmitting}
@@ -173,11 +173,11 @@ export default function AddWarehouseModal({
 
           {/* Supervisor Selection */}
           <div className="form-group">
-            <label className="form-label" htmlFor="warehouse-supervisor">
+            <label className="form-label" htmlFor="site-supervisor">
               Supervisor (optional)
             </label>
             <select
-              id="warehouse-supervisor"
+              id="site-supervisor"
               className="form-select"
               value={supervisor}
               onChange={(e) => setSupervisor(e.target.value)}
@@ -208,7 +208,7 @@ export default function AddWarehouseModal({
               className="btn-primary"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Registering...' : 'Add warehouse'}
+              {isSubmitting ? 'Registering...' : 'Add site'}
             </button>
           </div>
         </form>

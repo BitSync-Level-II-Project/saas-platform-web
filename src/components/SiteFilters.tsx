@@ -1,6 +1,4 @@
-import { Search } from 'lucide-react';
-
-interface WarehouseFiltersProps {
+interface SiteFiltersProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
   statusFilter: string;
@@ -8,28 +6,25 @@ interface WarehouseFiltersProps {
   onAddClick: () => void;
 }
 
-export default function WarehouseFilters({
+export default function SiteFilters({
   searchTerm,
   onSearchChange,
   statusFilter,
   onStatusChange,
   onAddClick,
-}: WarehouseFiltersProps) {
+}: SiteFiltersProps) {
   return (
     <div className="filter-bar">
       {/* Left side: Search input and Status dropdown */}
       <div className="filter-left">
         {/* Search Input */}
-        <div className="search-box">
-          <Search size={18} className="search-icon" />
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search warehouses"
-            value={searchTerm}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
+        <input
+          type="text"
+          className="search-input"
+          placeholder="Search sites"
+          value={searchTerm}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
 
         {/* Status Dropdown */}
         <select
@@ -43,9 +38,9 @@ export default function WarehouseFilters({
         </select>
       </div>
 
-      {/* Right side: Add warehouse button */}
-      <button className="btn-primary" onClick={onAddClick}>
-        Add warehouse
+      {/* Right side: Add site button */}
+      <button className="btn-primary" onClick={onAddClick} type="button">
+        Add site
       </button>
     </div>
   );

@@ -19,6 +19,8 @@ import type {
   TemplateField,
 } from "./templateTypes";
 import { CreateTemplatePage } from "./CreateTemplatePage";
+import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
+import { QuickAssignTemplateModal } from "./QuickAssignTemplateModal";
 import { TemplatePreviewModal } from "./TemplatePreviewModal";
 import { TemplateTable } from "./TemplateTable";
 
@@ -43,7 +45,7 @@ function toEditorDraft(template: ApiTemplateDetail): SavedTemplateDraft {
     id: template.id,
     schemaVersion: 1,
     status: template.status,
-    details: template.details,
+    details: normalizeTemplateDetails(template.details),
     fields: template.fields,
     savedAt: template.updatedAt,
   };
@@ -75,6 +77,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<ApiPublishedTemplate | null>(null);
+  const [assignTarget, setAssignTarget] = useState<ApiPublishedTemplate | null>(null);
 
   const requestKey = JSON.stringify({
     search,
@@ -163,6 +166,25 @@ export function TemplatesModule({ onEditingChange }: Props) {
     }
   }
 
+  async function openQuickAssign(id: string) {
+    if (openingRequest.current) return;
+
+    const controller = new AbortController();
+    openingRequest.current = controller;
+    setOpening(true);
+    setActionError("");
+
+    try {
+      const snapshot = await getPublishedTemplate(id, controller.signal);
+      if (!controller.signal.aborted) setAssignTarget(snapshot);
+    } catch (failure) {
+      if (!controller.signal.aborted) setActionError(messageOf(failure));
+    } finally {
+      openingRequest.current = null;
+      if (!controller.signal.aborted) setOpening(false);
+    }
+  }
+
   async function persist(
     details: TemplateDetails,
     fields: TemplateField[],
@@ -222,7 +244,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
   return (
     <section className="templates-page" aria-labelledby="templates-title">
       <h1 id="templates-title">Templates</h1>
-      <p>Reusable forms for your warehouses.</p>
+      <p>Reusable forms for your sites.</p>
 
       <form
         className="template-toolbar tm-toolbar"
@@ -316,7 +338,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
             id: template.id,
             name: template.details.name,
             updated: new Date(template.updatedAt).toLocaleString(),
-            warehouse: template.details.warehouse || "Not selected",
+            site: normalizeTemplateDetails(template.details).site || "Not selected",
             fields: template.fieldCount,
             status: template.status,
             canContinue: template.status === "draft",
@@ -324,6 +346,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
           }))}
           onContinue={(id) => void openTemplate(id, false)}
           onView={(id) => void openTemplate(id, true)}
+          onAssign={(id) => void openQuickAssign(id)}
         />
       )}
 
@@ -357,6 +380,20 @@ export function TemplatesModule({ onEditingChange }: Props) {
           fields={preview.fields}
           readOnly
           onClose={() => setPreview(null)}
+        />
+      )}
+
+      {assignTarget && (
+        <QuickAssignTemplateModal
+          key={assignTarget.versionId}
+          template={assignTarget}
+          onClose={() => setAssignTarget(null)}
+          onAssigned={(task) => {
+            setAssignTarget(null);
+            setNotice(
+              `Assigned "${task.title}" (${task.code}) at ${task.site} / ${task.location} to ${task.assigneeId ?? "assignee"}.`,
+            );
+          }}
         />
       )}
     </section>

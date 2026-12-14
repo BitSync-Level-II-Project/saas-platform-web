@@ -13,7 +13,10 @@ import "./CollectedDataPage.css";
 
 type CollectedDataPageProps = {
   records: CollectedRecordSummary[];
-  onReview: (id: string, status: ReviewDecision, note: string) => Promise<void>;
+  loading?: boolean;
+  error?: string | null;
+  onRefresh?: () => void;
+  onReview?: (id: string, status: ReviewDecision, note: string) => Promise<void>;
 };
 
 const receivedTimeFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -24,17 +27,20 @@ const receivedTimeFormatter = new Intl.DateTimeFormat("en-GB", {
 
 export function CollectedDataPage({
   records,
+  loading = false,
+  error = null,
+  onRefresh,
   onReview,
 }: CollectedDataPageProps) {
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 10;
-  const [warehouseFilter, setWarehouseFilter] = useState("all");
+  const [siteFilter, setSiteFilter] = useState("all");
   const [reviewFilter, setReviewFilter] = useState("all");
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
 
-  const warehouses = [
-    ...new Set(records.map((record) => record.warehouse)),
+  const sites = [
+    ...new Set(records.map((record) => record.site)),
   ].sort();
 
   const query = searchText.trim().toLowerCase();
@@ -44,7 +50,7 @@ export function CollectedDataPage({
       record.id,
       record.taskId,
       record.templateName,
-      record.warehouse,
+      record.site,
       record.location,
       record.submittedBy,
     ]
@@ -53,13 +59,13 @@ export function CollectedDataPage({
 
     const matchesSearch = searchableText.includes(query);
 
-    const matchesWarehouse =
-      warehouseFilter === "all" || record.warehouse === warehouseFilter;
+    const matchesSite =
+      siteFilter === "all" || record.site === siteFilter;
 
     const matchesReview =
       reviewFilter === "all" || record.reviewStatus === reviewFilter;
 
-    return matchesSearch && matchesWarehouse && matchesReview;
+    return matchesSearch && matchesSite && matchesReview;
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
@@ -80,7 +86,7 @@ export function CollectedDataPage({
 
   function clearFilters() {
     setSearchText("");
-    setWarehouseFilter("all");
+    setSiteFilter("all");
     setReviewFilter("all");
     setPage(1);
   }
@@ -90,21 +96,43 @@ export function CollectedDataPage({
       <div className="collected-data__heading">
         <h1 id="collected-data-title">Collected data</h1>
 
-        <span className="collected-data__sample">Sample data</span>
+        <div style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
+          {onRefresh && (
+            <button
+              type="button"
+              className="tm-button"
+              disabled={loading}
+              onClick={onRefresh}
+            >
+              {loading ? "Refreshing…" : "Refresh"}
+            </button>
+          )}
 
-        <button
-          type="button"
-          className="collected-data__export"
-          disabled={filteredRecords.length === 0}
-          onClick={() => downloadCollectedRecordsCsv(filteredRecords)}
-        >
-          Export CSV
-        </button>
+          <button
+            type="button"
+            className="collected-data__export"
+            disabled={filteredRecords.length === 0}
+            onClick={() => downloadCollectedRecordsCsv(filteredRecords)}
+          >
+            Export CSV
+          </button>
+        </div>
       </div>
 
       <p className="collected-data__subtitle">
-        Review received records from your warehouses.
+        View received form data from your sites.
       </p>
+
+      {error && (
+        <div className="tm-panel" role="alert" style={{ marginBottom: "16px" }}>
+          <p className="tm-error">{error}</p>
+          {onRefresh && (
+            <button type="button" className="tm-button" onClick={onRefresh}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="collected-data__stats">
         {overview.map((item) => (
@@ -128,18 +156,18 @@ export function CollectedDataPage({
         />
 
         <select
-          aria-label="Filter records by warehouse"
-          value={warehouseFilter}
+          aria-label="Filter records by site"
+          value={siteFilter}
           onChange={(event) => {
-            setWarehouseFilter(event.currentTarget.value);
+            setSiteFilter(event.currentTarget.value);
             setPage(1);
           }}
         >
-          <option value="all">All warehouses</option>
+          <option value="all">All sites</option>
 
-          {warehouses.map((warehouse) => (
-            <option key={warehouse} value={warehouse}>
-              {warehouse}
+          {sites.map((site) => (
+            <option key={site} value={site}>
+              {site}
             </option>
           ))}
         </select>
@@ -176,7 +204,7 @@ export function CollectedDataPage({
             <thead>
               <tr>
                 <th scope="col">Record</th>
-                <th scope="col">Warehouse</th>
+                <th scope="col">Site</th>
                 <th scope="col">Submitted by</th>
                 <th scope="col">Received</th>
                 <th scope="col">Review</th>
@@ -185,12 +213,20 @@ export function CollectedDataPage({
             </thead>
 
             <tbody>
-              {filteredRecords.length === 0 ? (
+              {loading ? (
                 <tr>
                   <td colSpan={6} className="collected-data__empty">
-                    {records.length === 0
-                      ? "No collected records yet."
-                      : "No records match your filters."}
+                    Loading collected records…
+                  </td>
+                </tr>
+              ) : filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="collected-data__empty">
+                    {error
+                      ? "No collected data available while offline."
+                      : records.length === 0
+                        ? "No collected records yet."
+                        : "No records match your filters."}
                   </td>
                 </tr>
               ) : (
@@ -203,7 +239,7 @@ export function CollectedDataPage({
                       </small>
                     </td>
 
-                    <td>{record.warehouse}</td>
+                    <td>{record.site}</td>
 
                     <td>{record.submittedBy}</td>
 

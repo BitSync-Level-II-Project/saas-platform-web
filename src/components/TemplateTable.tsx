@@ -2,7 +2,7 @@ export type Template = {
   id: string;
   name: string;
   updated: string;
-  warehouse: string;
+  site: string;
   fields: number;
   status: "published" | "draft";
   canContinue?: boolean;
@@ -13,6 +13,7 @@ type TemplateTableProps = {
   templates: Template[];
   onContinue: (draftId: string) => void;
   onView: (templateId: string) => void;
+  onAssign?: (templateId: string) => void;
   busy?: boolean;
 };
 
@@ -20,6 +21,7 @@ export function TemplateTable({
   templates,
   onContinue,
   onView,
+  onAssign,
   busy = false,
 }: TemplateTableProps) {
   return (
@@ -29,7 +31,7 @@ export function TemplateTable({
           <thead>
             <tr>
               <th>Template</th>
-              <th>Warehouse</th>
+              <th>Site</th>
               <th>Fields</th>
               <th>Status</th>
               <th aria-label="Actions" />
@@ -43,7 +45,7 @@ export function TemplateTable({
                   <strong>{template.name}</strong>
                   <small>Updated {template.updated}</small>
                 </td>
-                <td>{template.warehouse}</td>
+                <td>{template.site}</td>
                 <td>{template.fields}</td>
                 <td>
                   <span className={`status status--${template.status}`}>
@@ -51,29 +53,42 @@ export function TemplateTable({
                   </span>
                 </td>
                 <td>
-                  <button
-                    className="text-action"
-                    type="button"
-                    disabled={
-                      busy || (!template.canContinue && !template.canView)
-                    }
-                    title={
-                      template.canView
-                        ? "View published template"
-                        : template.canContinue
-                          ? "Continue editing this draft"
-                          : "This sample has no editable form data"
-                    }
-                    onClick={() => {
-                      if (template.canView) {
-                        onView(template.id);
-                      } else if (template.canContinue) {
-                        onContinue(template.id);
+                  <div style={{ display: "inline-flex", gap: "12px", alignItems: "center" }}>
+                    <button
+                      className="text-action"
+                      type="button"
+                      disabled={
+                        busy || (!template.canContinue && !template.canView)
                       }
-                    }}
-                  >
-                    {template.status === "published" ? "View" : "Continue"}
-                  </button>
+                      title={
+                        template.canView
+                          ? "View published template"
+                          : template.canContinue
+                            ? "Continue editing this draft"
+                            : "This sample has no editable form data"
+                      }
+                      onClick={() => {
+                        if (template.canView) {
+                          onView(template.id);
+                        } else if (template.canContinue) {
+                          onContinue(template.id);
+                        }
+                      }}
+                    >
+                      {template.status === "published" ? "View" : "Continue"}
+                    </button>
+                    {template.canView && onAssign && (
+                      <button
+                        className="text-action"
+                        type="button"
+                        disabled={busy}
+                        title="Assign this published template to a worker or stationed phone"
+                        onClick={() => onAssign(template.id)}
+                      >
+                        Assign
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

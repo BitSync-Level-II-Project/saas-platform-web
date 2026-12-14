@@ -16,9 +16,9 @@ export const ADMIN_MODULE_OPTIONS: ModuleOption[] = [
 ];
 
 export const OPERATIONS_MODULE_OPTIONS: ModuleOption[] = [
-  { key: 'overview', label: 'Operations Overview', description: 'Live site summary, KPI cards, and warehouse work status' },
-  { key: 'supervisors', label: 'Supervisors', description: 'Register and manage warehouse supervisors' },
-  { key: 'warehouses', label: 'Warehouses', description: 'Manage warehouses and physical locations' },
+  { key: 'overview', label: 'Operations Overview', description: 'Live site summary, KPI cards, and site work status' },
+  { key: 'supervisors', label: 'Supervisors', description: 'Register and manage site supervisors' },
+  { key: 'sites', label: 'Sites', description: 'Manage sites and physical locations' },
   { key: 'templates', label: 'Templates', description: 'Build and publish field inspection templates' },
   { key: 'tasks', label: 'Tasks', description: 'Create, assign, and review field tasks' },
   { key: 'collected', label: 'Collected Data', description: 'Review submitted inspection data and export CSV' },
@@ -39,7 +39,7 @@ export const VIEW_PRESETS: {
     role: 'MANAGER',
     scope: 'Organization-wide',
     config: {
-      allowedModules: ['overview', 'supervisors', 'warehouses', 'templates', 'tasks', 'collected', 'alerts', 'audit'],
+      allowedModules: ['overview', 'supervisors', 'sites', 'templates', 'tasks', 'collected', 'alerts', 'audit'],
       defaultLanding: 'overview',
       density: 'comfortable',
       showKpiCards: true,
@@ -48,12 +48,12 @@ export const VIEW_PRESETS: {
   },
   {
     id: 'warehouse-lead',
-    label: 'Warehouse Operations Lead',
+    label: 'Site Operations Lead',
     role: 'MANAGER',
-    scope: 'Warehouse operations',
+    scope: 'Site operations',
     config: {
-      allowedModules: ['overview', 'warehouses', 'supervisors', 'tasks', 'alerts'],
-      defaultLanding: 'warehouses',
+      allowedModules: ['overview', 'sites', 'supervisors', 'tasks', 'alerts'],
+      defaultLanding: 'sites',
       density: 'comfortable',
       showKpiCards: true,
       showAlertBanner: true,
@@ -74,11 +74,11 @@ export const VIEW_PRESETS: {
   },
   {
     id: 'field-supervisor',
-    label: 'Warehouse Supervisor',
+    label: 'Site Supervisor',
     role: 'SUPERVISOR',
-    scope: 'Assigned Warehouse',
+    scope: 'Assigned Site',
     config: {
-      allowedModules: ['overview', 'warehouses', 'tasks', 'collected', 'alerts'],
+      allowedModules: ['overview', 'sites', 'tasks', 'collected', 'alerts'],
       defaultLanding: 'tasks',
       density: 'compact',
       showKpiCards: true,
@@ -128,7 +128,11 @@ export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
     if (!isOpen || !targetUser) return;
     const cfg = targetUser.viewConfig;
     const defaults = moduleOptions.map((m) => m.key);
-    const nextModules = cfg?.allowedModules?.length ? cfg.allowedModules : defaults;
+    const normalizedIncoming = cfg?.allowedModules?.length
+      ? Array.from(new Set(cfg.allowedModules.map((k) => (k === 'warehouses' ? 'sites' : k))))
+      : defaults;
+    const nextModules = normalizedIncoming;
+    const normalizedLanding = cfg?.defaultLanding === 'warehouses' ? 'sites' : cfg?.defaultLanding;
     setSelectedRole(
       targetUser.role === 'SUPERVISOR'
         ? 'SUPERVISOR'
@@ -139,8 +143,8 @@ export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
     setScope(targetUser.scope || 'Organization-wide');
     setAllowedModules(nextModules);
     setDefaultLanding(
-      cfg?.defaultLanding && nextModules.includes(cfg.defaultLanding)
-        ? cfg.defaultLanding
+      normalizedLanding && nextModules.includes(normalizedLanding)
+        ? normalizedLanding
         : nextModules[0],
     );
     setDensity(cfg?.density || 'comfortable');

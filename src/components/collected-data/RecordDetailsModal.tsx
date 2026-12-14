@@ -12,7 +12,7 @@ import { RecordReviewPanel } from "./RecordReviewPanel";
 type RecordDetailsModalProps = {
   record: CollectedRecordSummary;
   onClose: () => void;
-  onReview: (id: string, status: ReviewDecision, note: string) => Promise<void>;
+  onReview?: (id: string, status: ReviewDecision, note: string) => Promise<void>;
 };
 
 const timeFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -61,7 +61,7 @@ export function RecordDetailsModal({
   const metadata = [
     ["Task", record.taskId],
     ["Template", `${record.templateName} · v${record.templateVersion}`],
-    ["Warehouse", record.warehouse],
+    ["Site", record.site],
     ["Location", record.location],
     ["Submitted by", record.submittedBy],
     ["Source", record.source === "worker" ? "Worker phone" : "Stationed phone"],
@@ -164,10 +164,12 @@ export function RecordDetailsModal({
         )}
       </section>
 
-      <RecordReviewPanel
-        record={record}
-        onReview={(status, note) => onReview(record.id, status, note)}
-      />
+      {onReview && (
+        <RecordReviewPanel
+          record={record}
+          onReview={(status, note) => onReview(record.id, status, note)}
+        />
+      )}
 
       <footer className="record-details__footer">
         <button type="button" onClick={onClose}>

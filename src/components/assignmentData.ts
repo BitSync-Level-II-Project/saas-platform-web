@@ -15,15 +15,14 @@ export const captureModeOf = (template: string): CaptureMode =>
 export interface StationedPhone {
   id: string;
   name: string;
-  warehouse: string;
+  site: string;
   location: string;
   sensors: string;
   available: boolean;
 }
 
-// Mock data; stationed devices belong to the sites and devices module.
+// Aligned with PostgreSQL registered sites & locations
 export const PHONES: StationedPhone[] = [
-  { id: 'p1', name: 'Colombo machine room phone', warehouse: 'Colombo', location: 'Machine room', sensors: 'Temperature probe and microphone', available: true },
-  { id: 'p2', name: 'Galle storage aisle phone', warehouse: 'Galle', location: 'Storage aisle', sensors: 'Humidity sensor', available: true },
-  { id: 'p3', name: 'Kandy loading bay phone', warehouse: 'Kandy', location: 'Loading bay', sensors: 'Motion sensor', available: false },
+  { id: 'p1', name: 'Colombo loading bay phone', site: 'Colombo', location: 'Loading bay', sensors: 'Temperature probe and microphone', available: true },
+  { id: 'p2', name: 'Gampaha intake phone', site: 'Gampaha', location: 'Main bay', sensors: 'Motion sensor', available: true },
 ];

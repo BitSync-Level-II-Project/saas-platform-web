@@ -1,29 +1,29 @@
-import type { Warehouse } from '../types';
+import type { Site } from '../types';
 
 export function OverviewPage({
-  warehouses = [],
+  sites = [],
   supervisorsCount = 0,
   tasksCount = 0,
   openAlertsCount = 0,
   showKpiCards = true,
   customWelcomeNote,
   onViewAlert,
-  onNavigateWarehouses,
+  onNavigateSites,
 }: {
-  warehouses?: Warehouse[];
+  sites?: Site[];
   supervisorsCount?: number;
   tasksCount?: number;
   openAlertsCount?: number;
   showKpiCards?: boolean;
   customWelcomeNote?: string;
   onViewAlert?: () => void;
-  onNavigateWarehouses?: () => void;
+  onNavigateSites?: () => void;
 }) {
-  const activeWarehouses = warehouses.filter((w) => w.status === 'Active');
-  const totalLocations = warehouses.reduce((acc, w) => acc + (w.locations || 0), 0);
+  const activeSites = sites.filter((s) => s.status === 'Active');
+  const totalLocations = sites.reduce((acc, s) => acc + (s.locations || 0), 0);
 
   const stats = [
-    { label: 'Active warehouses', value: activeWarehouses.length },
+    { label: 'Active sites', value: activeSites.length },
     { label: 'Total locations', value: totalLocations },
     { label: 'Supervisors', value: supervisorsCount },
     { label: 'Tasks tracked', value: tasksCount },
@@ -74,43 +74,43 @@ export function OverviewPage({
         </div>
       )}
 
-      <h2 className="section-title">Live warehouses in Supabase</h2>
+      <h2 className="section-title">Live sites in Supabase</h2>
       <div className="card">
         <table className="task-table">
           <thead>
             <tr>
-              <th>Warehouse</th>
+              <th>Site</th>
               <th>City</th>
               <th>Supervisor</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
-            {warehouses.length === 0 ? (
+            {sites.length === 0 ? (
               <tr>
                 <td colSpan={4} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
-                  No warehouses found in the database yet. Open Warehouses to add one.
+                  No sites found in the database yet. Open Sites to add one.
                 </td>
               </tr>
             ) : (
-              warehouses.map((w) => (
-                <tr key={w.id}>
+              sites.map((s) => (
+                <tr key={s.id}>
                   <td>
                     <div
                       className="task-title hover:underline cursor-pointer"
-                      onClick={onNavigateWarehouses}
+                      onClick={onNavigateSites}
                     >
-                      {w.name}
+                      {s.name}
                     </div>
                     <div className="task-code">
-                      {w.locations} {w.locations === 1 ? 'location' : 'locations'}
+                      {s.locations} {s.locations === 1 ? 'location' : 'locations'}
                     </div>
                   </td>
-                  <td>{w.city}</td>
-                  <td>{w.supervisor || 'Unassigned'}</td>
+                  <td>{s.city}</td>
+                  <td>{s.supervisor || 'Unassigned'}</td>
                   <td>
-                    <span className={`pill ${w.status === 'Active' ? 'sup-active' : 'sup-pending'}`}>
-                      {w.status}
+                    <span className={`pill ${s.status === 'Active' ? 'sup-active' : 'sup-pending'}`}>
+                      {s.status}
                     </span>
                   </td>
                 </tr>
