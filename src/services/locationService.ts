@@ -1,9 +1,7 @@
 import type { Location } from '../types';
+import { getApiBaseUrl, getAuthHeaders } from './apiBaseUrl';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
-  import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ||
-  'http://localhost:3000/api/v1';
+const API_BASE_URL = getApiBaseUrl();
 
 export interface CreateLocationInput {
   name: string;
@@ -22,6 +20,7 @@ export const locationService = {
   getLocations: async (siteId: string): Promise<Location[]> => {
     const response = await fetch(
       `${API_BASE_URL}/sites/${siteId}/locations`,
+      { headers: getAuthHeaders() },
     );
 
     if (!response.ok) {
@@ -49,7 +48,7 @@ export const locationService = {
       `${API_BASE_URL}/sites/${siteId}/locations`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           name: input.name.trim(),
           description: input.description?.trim() || undefined,
@@ -94,7 +93,7 @@ export const locationService = {
       `${API_BASE_URL}/sites/${siteId}/locations/${id}`,
       {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload),
       },
     );
@@ -124,6 +123,7 @@ export const locationService = {
       `${API_BASE_URL}/sites/${siteId}/locations/${id}`,
       {
         method: 'DELETE',
+        headers: getAuthHeaders(),
       },
     );
 

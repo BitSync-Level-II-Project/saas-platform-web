@@ -1,9 +1,7 @@
 import type { CollectedRecordSummary } from '../components/collected-data/collectedDataTypes';
+import { getApiBaseUrl, getSessionToken } from './apiBaseUrl';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
-  import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ||
-  'http://localhost:3000/api/v1';
+const API_BASE_URL = getApiBaseUrl();
 
 type SubmissionsListResponse = {
   items: CollectedRecordSummary[];
@@ -29,6 +27,10 @@ function getErrorMessage(payload: unknown, fallback: string): string {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
+  const sessionToken = getSessionToken();
+  if (sessionToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${sessionToken}`);
+  }
 
   let response: Response;
   try {

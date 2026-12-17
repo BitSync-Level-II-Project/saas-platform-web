@@ -1,11 +1,9 @@
 import type { Site } from '../types';
+import { getApiBaseUrl, getAuthHeaders } from './apiBaseUrl';
 export { locationService } from './locationService';
 export type { CreateLocationInput, UpdateLocationInput } from './locationService';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
-  import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ||
-  'http://localhost:3000/api/v1';
+const API_BASE_URL = getApiBaseUrl();
 
 export interface PaginatedSitesResponse {
   items: Site[];
@@ -43,7 +41,9 @@ export const siteService = {
     const queryString = params.toString();
     const url = `${API_BASE_URL}/sites${queryString ? `?${queryString}` : ''}`;
 
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      headers: getAuthHeaders(),
+    });
     if (!response.ok) {
       throw new Error(`Failed to fetch sites (HTTP ${response.status})`);
     }
@@ -62,7 +62,7 @@ export const siteService = {
   addSite: async (input: CreateSiteInput): Promise<Site> => {
     const response = await fetch(`${API_BASE_URL}/sites`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         name: input.name,
         city: input.city,
@@ -86,6 +86,7 @@ export const siteService = {
   deleteSite: async (id: string): Promise<void> => {
     const response = await fetch(`${API_BASE_URL}/sites/${id}`, {
       method: 'DELETE',
+      headers: getAuthHeaders(),
     });
     if (!response.ok) {
       throw new Error(`Failed to delete site (HTTP ${response.status})`);
@@ -99,7 +100,7 @@ export const siteService = {
   ): Promise<Site> => {
     const response = await fetch(`${API_BASE_URL}/sites/${id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     if (!response.ok) {
