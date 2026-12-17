@@ -12,8 +12,20 @@ interface QuickAssignTemplateModalProps {
   onAssigned: (task: ApiTask) => void;
 }
 
-const DEMO_ASSIGNEE_TYPE = 'WORKER' as const;
-const DEMO_WORKER_ID = 'demo-worker-kavindu';
+const ASSIGN_TARGETS = [
+  {
+    value: 'worker',
+    label: 'Worker phone — Kavindu (demo-worker-kavindu)',
+    assigneeType: 'WORKER' as const,
+    assigneeId: 'demo-worker-kavindu',
+  },
+  {
+    value: 'stationed',
+    label: 'Stationed phone — Station 01 (Pin: HX79KR)',
+    assigneeType: 'STATIONED_PHONE' as const,
+    assigneeId: 'demo-station-01',
+  },
+];
 
 function todayIso(): string {
   return new Date().toLocaleDateString('en-CA');
@@ -25,6 +37,9 @@ export function QuickAssignTemplateModal({
   onAssigned,
 }: QuickAssignTemplateModalProps) {
   const [title, setTitle] = useState(template.details.name);
+  const [selectedTargetValue, setSelectedTargetValue] = useState(
+    ASSIGN_TARGETS[0].value,
+  );
   const [dueDate, setDueDate] = useState(todayIso);
   const [instructions, setInstructions] = useState('');
 
@@ -177,9 +192,13 @@ export function QuickAssignTemplateModal({
         instructions: instructions.trim() || undefined,
       });
 
+      const target =
+        ASSIGN_TARGETS.find((t) => t.value === selectedTargetValue) ??
+        ASSIGN_TARGETS[0];
+
       const assigned = await taskService.assignTask(created.id, {
-        assigneeType: DEMO_ASSIGNEE_TYPE,
-        assigneeId: DEMO_WORKER_ID,
+        assigneeType: target.assigneeType,
+        assigneeId: target.assigneeId,
       });
 
       onAssigned(assigned);
@@ -303,6 +322,26 @@ export function QuickAssignTemplateModal({
           </div>
 
           <div className="form-group">
+            <label className="form-label" htmlFor="qa-assignee">
+              Assign to
+            </label>
+            <select
+              id="qa-assignee"
+              className="form-select"
+              value={selectedTargetValue}
+              onChange={(e) => setSelectedTargetValue(e.target.value)}
+              disabled={isSubmitting}
+              required
+            >
+              {ASSIGN_TARGETS.map((target) => (
+                <option key={target.value} value={target.value}>
+                  {target.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
             <label className="form-label" htmlFor="qa-due">
               Due date
             </label>
@@ -330,9 +369,6 @@ export function QuickAssignTemplateModal({
               onChange={(e) => setInstructions(e.target.value)}
               disabled={isSubmitting}
             />
-            <span className="form-help">
-              Assigned to worker mobile phone ({DEMO_WORKER_ID}).
-            </span>
           </div>
 
           <div className="modal-actions">
