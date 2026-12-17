@@ -19,11 +19,11 @@ function App() {
       <BrowserRouter>
         <Routes>
           {/* Public Auth Routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register-org" element={<RegisterOrgPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/activate-account" element={<ActivateAccountPage />} />
+          <Route path="/login" element={<div className="m1-tw-scope"><LoginPage /></div>} />
+          <Route path="/register-org" element={<div className="m1-tw-scope"><RegisterOrgPage /></div>} />
+          <Route path="/forgot-password" element={<div className="m1-tw-scope"><ForgotPasswordPage /></div>} />
+          <Route path="/reset-password" element={<div className="m1-tw-scope"><ResetPasswordPage /></div>} />
+          <Route path="/activate-account" element={<div className="m1-tw-scope"><ActivateAccountPage /></div>} />
 
           {/* Company Admin Viewpoint (M1 Protected) */}
           <Route

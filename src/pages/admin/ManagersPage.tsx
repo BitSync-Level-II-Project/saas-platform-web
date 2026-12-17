@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Search, Plus, X, CheckCircle2, Sliders, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ActivationModal } from '../../components/auth/ActivationModal';
-import { ViewConfigModal, VIEW_PRESETS } from '../../components/auth/ViewConfigModal';
+import { ViewConfigModal } from '../../components/auth/ViewConfigModal';
+import { VIEW_PRESETS } from '../../components/auth/viewConfigPresets';
 import type { User, UserStatus } from '../../types';
 
 export const ManagersPage: React.FC = () => {
@@ -199,7 +200,7 @@ export const ManagersPage: React.FC = () => {
           Managers &amp; User Access
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Register team members in Supabase and customize each user&apos;s workspace modules and view preferences.
+          Register team members and customize each user&apos;s workspace modules and view preferences.
         </p>
       </div>
 
@@ -353,7 +354,7 @@ export const ManagersPage: React.FC = () => {
         </div>
 
         <div className="py-3 px-6 border-t border-slate-100 bg-[#fafafa] text-xs text-slate-400">
-          {filtered.length} {filtered.length === 1 ? 'record' : 'records'} in Supabase
+          {filtered.length} {filtered.length === 1 ? 'record' : 'records'}
         </div>
       </div>
 
@@ -481,7 +482,7 @@ export const ManagersPage: React.FC = () => {
           if (!customizingMember) return { success: false, error: 'No member selected.' };
           const res = await updateMemberViewConfig(customizingMember.id, payload);
           if (res.success) {
-            showToast(`Custom view saved to Supabase for ${customizingMember.name}!`);
+            showToast(`Custom view saved for ${customizingMember.name}!`);
           }
           return res;
         }}

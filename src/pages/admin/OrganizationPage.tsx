@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Info,
   CheckCircle2,
@@ -23,9 +23,14 @@ export const OrganizationPage: React.FC = () => {
     transferOwnership,
   } = useAuth();
 
-  const [orgName, setOrgName] = useState(organization?.name || '');
-  const [contactEmail, setContactEmail] = useState(organization?.contactEmail || '');
-  const [phone, setPhone] = useState(organization?.phoneNumber || '');
+  const [orgDraft, setOrgDraft] = useState<{
+    name?: string;
+    contactEmail?: string;
+    phone?: string;
+  }>({});
+  const orgName = orgDraft.name ?? organization?.name ?? '';
+  const contactEmail = orgDraft.contactEmail ?? organization?.contactEmail ?? '';
+  const phone = orgDraft.phone ?? organization?.phoneNumber ?? '';
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Modals state
@@ -63,27 +68,10 @@ export const OrganizationPage: React.FC = () => {
   });
 
   const activeManagers = managers.filter((m) => m.status === 'Active');
-
-  useEffect(() => {
-    if (organization) {
-      setOrgName(organization.name);
-      setContactEmail(organization.contactEmail);
-      setPhone(organization.phoneNumber);
-    }
-  }, [organization]);
-
-  useEffect(() => {
-    if (currentAdminUser) {
-      setEditName(currentAdminUser.name);
-      setEditEmail(currentAdminUser.email);
-    }
-  }, [currentAdminUser]);
-
-  useEffect(() => {
-    if (activeManagers.length > 0 && !selectedManagerId) {
-      setSelectedManagerId(activeManagers[0].id);
-    }
-  }, [activeManagers, selectedManagerId]);
+  const effectiveSelectedManagerId =
+    selectedManagerId && activeManagers.some((m) => m.id === selectedManagerId)
+      ? selectedManagerId
+      : activeManagers[0]?.id || '';
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -98,7 +86,8 @@ export const OrganizationPage: React.FC = () => {
       phoneNumber: phone.trim(),
     });
     if (res.success) {
-      showToast('Organization details saved to database!');
+      setOrgDraft({});
+      showToast('Organization details saved!');
     } else {
       showToast(res.error || 'Failed to update organization.');
     }
@@ -134,14 +123,14 @@ export const OrganizationPage: React.FC = () => {
     }
 
     if (transferType === 'existing') {
-      if (!selectedManagerId) {
+      if (!effectiveSelectedManagerId) {
         setTransferError('Please select a manager to promote.');
         return;
       }
 
       const res = await transferOwnership({
         type: 'existing',
-        userId: selectedManagerId,
+        userId: effectiveSelectedManagerId,
       });
 
       if (!res.success) {
@@ -223,7 +212,13 @@ export const OrganizationPage: React.FC = () => {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setIsEditProfileOpen(true)}
+              onClick={() => {
+                setEditName(currentAdminUser?.name || '');
+                setEditEmail(currentAdminUser?.email || '');
+                setEditPassword('');
+                setEditError(null);
+                setIsEditProfileOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors cursor-pointer"
             >
               <UserCog className="w-3.5 h-3.5 text-slate-500" />
@@ -290,7 +285,7 @@ export const OrganizationPage: React.FC = () => {
             <input
               type="text"
               value={orgName}
-              onChange={(e) => setOrgName(e.target.value)}
+              onChange={(e) => setOrgDraft((prev) => ({ ...prev, name: e.target.value }))}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6] bg-white text-slate-900"
               required
             />
@@ -305,7 +300,7 @@ export const OrganizationPage: React.FC = () => {
               <input
                 type="email"
                 value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
+                onChange={(e) => setOrgDraft((prev) => ({ ...prev, contactEmail: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6] bg-white text-slate-900"
                 required
               />
@@ -318,7 +313,7 @@ export const OrganizationPage: React.FC = () => {
               <input
                 type="text"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setOrgDraft((prev) => ({ ...prev, phone: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6] bg-white text-slate-900"
                 required
               />
@@ -524,7 +519,7 @@ export const OrganizationPage: React.FC = () => {
                     </p>
                   ) : (
                     <select
-                      value={selectedManagerId}
+                      value={effectiveSelectedManagerId}
                       onChange={(e) => setSelectedManagerId(e.target.value)}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6]"
                     >

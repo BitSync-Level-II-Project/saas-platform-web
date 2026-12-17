@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Mail, Copy, Check, ExternalLink, Zap, Send, Loader2, AlertCircle } from 'lucide-react';
 import { sendActivationEmail, getGmailComposeUrl } from '../../services/emailService';
 
@@ -15,8 +15,34 @@ interface ActivationModalProps {
   onInstantActivate?: () => void;
 }
 
-export const ActivationModal: React.FC<ActivationModalProps> = ({
-  isOpen,
+type EmailStatusState = {
+  status: 'idle' | 'sending' | 'sent' | 'error';
+  message: string;
+};
+
+function getInitialEmailStatus(
+  email: string,
+  alreadyDispatched: boolean,
+  initialEmailSent?: boolean,
+  initialEmailMessage?: string,
+): EmailStatusState {
+  if (alreadyDispatched) {
+    return {
+      status: initialEmailSent ? 'sent' : 'error',
+      message:
+        initialEmailMessage ||
+        (initialEmailSent
+          ? `Activation email dispatched successfully to ${email}!`
+          : 'Activation link created. You can copy or resend it below.'),
+    };
+  }
+  return {
+    status: 'sending',
+    message: `Sending activation email to ${email}...`,
+  };
+}
+
+const ActivationModalBody: React.FC<Omit<ActivationModalProps, 'isOpen'>> = ({
   onClose,
   managerName,
   email,
@@ -28,35 +54,28 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
   onInstantActivate,
 }) => {
   const [copied, setCopied] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const [emailStatus, setEmailStatus] = useState<{
-    status: 'idle' | 'sending' | 'sent' | 'pending_confirmation' | 'error';
-    message: string;
-  }>({ status: 'idle', message: '' });
+  const [isSending, setIsSending] = useState(!alreadyDispatched);
+  const [emailStatus, setEmailStatus] = useState<EmailStatusState>(() =>
+    getInitialEmailStatus(email, alreadyDispatched, initialEmailSent, initialEmailMessage),
+  );
 
-  // Automatically reflect backend dispatch status or dispatch if not yet sent
-  useEffect(() => {
-    if (!isOpen || !email || !activationUrl) return;
-    if (alreadyDispatched) {
+  const applyDispatchResult = (res: { success: boolean; message: string }) => {
+    if (res.success) {
       setEmailStatus({
-        status: initialEmailSent ? 'sent' : 'error',
-        message:
-          initialEmailMessage ||
-          (initialEmailSent
-            ? `Activation email dispatched successfully to ${email}!`
-            : 'Activation link created in database. You can copy or send it below.'),
+        status: 'sent',
+        message: res.message || `Activation email dispatched successfully to ${email}!`,
       });
-      return;
+    } else {
+      setEmailStatus({
+        status: 'error',
+        message: res.message || 'Unable to deliver email automatically.',
+      });
     }
-    void handleSendEmail();
-  }, [isOpen, email, activationUrl, alreadyDispatched, initialEmailSent, initialEmailMessage]);
-
-  if (!isOpen) return null;
+  };
 
   const handleSendEmail = async () => {
     setIsSending(true);
-    setEmailStatus({ status: 'sending', message: `Dispatching real email to ${email}...` });
-
+    setEmailStatus({ status: 'sending', message: `Sending activation email to ${email}...` });
     try {
       const res = await sendActivationEmail({
         toEmail: email,
@@ -64,18 +83,33 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
         workspaceCode,
         activationUrl,
       });
+      applyDispatchResult(res);
+    } catch {
+      setEmailStatus({
+        status: 'error',
+        message: 'Could not connect to the backend mail service.',
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
 
-      if (res.success) {
-        setEmailStatus({
-          status: 'sent',
-          message: `Activation email dispatched successfully to ${email}!`,
-        });
-      } else {
-        // FormSubmit first-time authorization check
-        if (res.message && res.message.toLowerCase().includes('activation')) {
+  useEffect(() => {
+    if (alreadyDispatched || !email || !activationUrl) return;
+    let cancelled = false;
+
+    sendActivationEmail({
+      toEmail: email,
+      managerName,
+      workspaceCode,
+      activationUrl,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success) {
           setEmailStatus({
-            status: 'pending_confirmation',
-            message: `Check your Gmail inbox: FormSubmit sent a 1-time "Activate Form" verification to ${email}. Once clicked, all future activation links will arrive instantly.`,
+            status: 'sent',
+            message: res.message || `Activation email dispatched successfully to ${email}!`,
           });
         } else {
           setEmailStatus({
@@ -83,16 +117,25 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
             message: res.message || 'Unable to deliver email automatically.',
           });
         }
-      }
-    } catch {
-      setEmailStatus({
-        status: 'error',
-        message: 'Could not connect to external email service.',
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEmailStatus({
+            status: 'error',
+            message: 'Could not connect to the backend mail service.',
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsSending(false);
+        }
       });
-    } finally {
-      setIsSending(false);
-    }
-  };
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activationUrl, alreadyDispatched, email, managerName, workspaceCode]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(activationUrl);
@@ -115,7 +158,7 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+    <div className="m1-tw-scope fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -124,39 +167,36 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900">
-                Activation Email Dispatched
+                Activation Link Ready
               </h2>
               <p className="text-xs text-slate-500">
-                Sending to your Gmail address
+                Account activation for {email}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
+            className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Real Email Dispatch Status Banner */}
+        {/* Email Dispatch Status Banner */}
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 transition-all ${
             emailStatus.status === 'sent'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : emailStatus.status === 'pending_confirmation'
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
               : emailStatus.status === 'error'
-              ? 'bg-red-50 border-red-200 text-red-800'
-              : 'bg-violet-50 border-violet-200 text-violet-800'
+                ? 'bg-red-50 border-red-200 text-red-800'
+                : 'bg-violet-50 border-violet-200 text-violet-800'
           }`}
         >
           {isSending ? (
             <Loader2 className="w-4 h-4 shrink-0 animate-spin mt-0.5" />
           ) : emailStatus.status === 'sent' ? (
             <Check className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
-          ) : emailStatus.status === 'pending_confirmation' ? (
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
           ) : emailStatus.status === 'error' ? (
             <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
           ) : (
@@ -167,13 +207,11 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
             <p className="font-semibold">
               {emailStatus.status === 'sent'
                 ? 'Email Sent to Inbox!'
-                : emailStatus.status === 'pending_confirmation'
-                ? 'Check Gmail for 1-Time Verification'
                 : emailStatus.status === 'sending'
-                ? 'Sending Real Email...'
-                : emailStatus.status === 'error'
-                ? 'Email Dispatch Notice'
-                : 'Ready to send'}
+                  ? 'Sending Activation Email...'
+                  : emailStatus.status === 'error'
+                    ? 'Email Dispatch Failed'
+                    : 'Ready to send'}
             </p>
             <p className="mt-0.5 text-[11px] leading-relaxed opacity-90">
               {emailStatus.message || `Sending email to ${email}...`}
@@ -195,7 +233,7 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
           <div className="grid grid-cols-[80px_1fr] gap-2 text-slate-600">
             <span className="font-semibold text-slate-500">Recipient:</span>
             <span className="font-semibold text-slate-900 font-mono">{email}</span>
-            <span className="font-semibold text-slate-500">Manager:</span>
+            <span className="font-semibold text-slate-500">Member:</span>
             <span className="text-slate-800">{managerName}</span>
             <span className="font-semibold text-slate-500">Workspace:</span>
             <span className="font-mono font-semibold text-[#5542f6]">{workspaceCode}</span>
@@ -269,5 +307,16 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
         </div>
       </div>
     </div>
+  );
+};
+
+export const ActivationModal: React.FC<ActivationModalProps> = ({ isOpen, ...rest }) => {
+  if (!isOpen) return null;
+
+  return (
+    <ActivationModalBody
+      key={`${rest.email}-${rest.activationUrl}-${String(rest.alreadyDispatched)}-${String(rest.initialEmailSent)}`}
+      {...rest}
+    />
   );
 };

@@ -32,7 +32,7 @@ export function OverviewPage({
   return (
     <div className="page">
       <h1 className="page-title">Operations overview</h1>
-      <p className="page-sub">Live site overview synced with your shared Supabase database.</p>
+      <p className="page-sub">A clear view of your sites and work.</p>
 
       {customWelcomeNote && (
         <div
@@ -74,7 +74,7 @@ export function OverviewPage({
         </div>
       )}
 
-      <h2 className="section-title">Live sites in Supabase</h2>
+      <h2 className="section-title">Your sites</h2>
       <div className="card">
         <table className="task-table">
           <thead>
@@ -89,7 +89,7 @@ export function OverviewPage({
             {sites.length === 0 ? (
               <tr>
                 <td colSpan={4} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
-                  No sites found in the database yet. Open Sites to add one.
+                  No sites yet. Open Sites to add one.
                 </td>
               </tr>
             ) : (

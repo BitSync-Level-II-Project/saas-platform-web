@@ -93,7 +93,7 @@ const Sidebar: React.FC = () => {
           <span>Sign Out</span>
         </button>
         <div className="text-[11px] text-slate-400 px-3.5">
-          BitSync · Live Supabase Sync
+          BitSync · SiteTrace
         </div>
       </div>
     </aside>
@@ -191,7 +191,7 @@ export const AdminLayout: React.FC = () => {
   const isCompact = user?.viewConfig?.density === 'compact';
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] font-sans text-slate-900">
+    <div className="m1-tw-scope flex min-h-screen bg-[#f8fafc] font-sans text-slate-900">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Topbar onOpenCustomize={() => setCustomizeOpen(true)} />

@@ -1,91 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, LayoutGrid, Sliders, X } from 'lucide-react';
 import type { User, UserRole, UserViewConfig, ViewDensity } from '../../types';
-
-export interface ModuleOption {
-  key: string;
-  label: string;
-  description: string;
-}
-
-export const ADMIN_MODULE_OPTIONS: ModuleOption[] = [
-  { key: 'overview', label: 'Overview', description: 'Organization metrics and recent account activity' },
-  { key: 'managers', label: 'Managers & Access', description: 'Register team members and customize user views' },
-  { key: 'organization', label: 'Organization', description: 'Company profile, workspace code, and ownership transfer' },
-  { key: 'alerts', label: 'Account Alerts', description: 'Activation and access control notifications' },
-];
-
-export const OPERATIONS_MODULE_OPTIONS: ModuleOption[] = [
-  { key: 'overview', label: 'Operations Overview', description: 'Live site summary, KPI cards, and site work status' },
-  { key: 'supervisors', label: 'Supervisors', description: 'Register and manage site supervisors' },
-  { key: 'sites', label: 'Sites', description: 'Manage sites and physical locations' },
-  { key: 'templates', label: 'Templates', description: 'Build and publish field inspection templates' },
-  { key: 'tasks', label: 'Tasks', description: 'Create, assign, and review field tasks' },
-  { key: 'collected', label: 'Collected Data', description: 'Review submitted inspection data and export CSV' },
-  { key: 'alerts', label: 'Alerts', description: 'Operational alerts and automation rules' },
-  { key: 'audit', label: 'Audit Log', description: 'Immutable system audit trail' },
-];
-
-export const VIEW_PRESETS: {
-  id: string;
-  label: string;
-  role: 'MANAGER' | 'SUPERVISOR' | 'WORKER';
-  scope: string;
-  config: Partial<UserViewConfig>;
-}[] = [
-  {
-    id: 'full-manager',
-    label: 'Full Operations Manager',
-    role: 'MANAGER',
-    scope: 'Organization-wide',
-    config: {
-      allowedModules: ['overview', 'supervisors', 'sites', 'templates', 'tasks', 'collected', 'alerts', 'audit'],
-      defaultLanding: 'overview',
-      density: 'comfortable',
-      showKpiCards: true,
-      showAlertBanner: true,
-    },
-  },
-  {
-    id: 'warehouse-lead',
-    label: 'Site Operations Lead',
-    role: 'MANAGER',
-    scope: 'Site operations',
-    config: {
-      allowedModules: ['overview', 'sites', 'supervisors', 'tasks', 'alerts'],
-      defaultLanding: 'sites',
-      density: 'comfortable',
-      showKpiCards: true,
-      showAlertBanner: true,
-    },
-  },
-  {
-    id: 'qa-templates',
-    label: 'QA & Templates Specialist',
-    role: 'MANAGER',
-    scope: 'Quality & Data Review',
-    config: {
-      allowedModules: ['overview', 'templates', 'collected', 'audit'],
-      defaultLanding: 'templates',
-      density: 'comfortable',
-      showKpiCards: true,
-      showAlertBanner: false,
-    },
-  },
-  {
-    id: 'field-supervisor',
-    label: 'Site Supervisor',
-    role: 'SUPERVISOR',
-    scope: 'Assigned Site',
-    config: {
-      allowedModules: ['overview', 'sites', 'tasks', 'collected', 'alerts'],
-      defaultLanding: 'tasks',
-      density: 'compact',
-      showKpiCards: true,
-      showAlertBanner: true,
-    },
-  },
-];
+import {
+  ADMIN_MODULE_OPTIONS,
+  OPERATIONS_MODULE_OPTIONS,
+  VIEW_PRESETS,
+} from './viewConfigPresets';
 
 interface ViewConfigModalProps {
   isOpen: boolean;
@@ -99,68 +19,46 @@ interface ViewConfigModalProps {
   }) => Promise<{ success: boolean; error?: string }>;
 }
 
-export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
-  isOpen,
-  onClose,
-  targetUser,
-  mode,
-  onSave,
-}) => {
-  const role: UserRole = targetUser?.role ?? 'MANAGER';
+const ViewConfigModalForm: React.FC<{
+  targetUser: User;
+  mode: 'admin-manage' | 'self';
+  onClose: () => void;
+  onSave: ViewConfigModalProps['onSave'];
+}> = ({ targetUser, mode, onClose, onSave }) => {
+  const role: UserRole = targetUser.role;
   const isTargetAdmin = role === 'COMPANY_ADMIN';
   const moduleOptions = isTargetAdmin ? ADMIN_MODULE_OPTIONS : OPERATIONS_MODULE_OPTIONS;
   const canEditModules = mode === 'admin-manage' || isTargetAdmin;
 
+  const cfg = targetUser.viewConfig;
+  const defaultModules = moduleOptions.map((m) => m.key);
+  const initialModules = cfg?.allowedModules?.length
+    ? Array.from(new Set(cfg.allowedModules.map((k) => (k === 'warehouses' ? 'sites' : k))))
+    : defaultModules;
+  const normalizedLanding = cfg?.defaultLanding === 'warehouses' ? 'sites' : cfg?.defaultLanding;
+
   const [selectedRole, setSelectedRole] = useState<'MANAGER' | 'SUPERVISOR' | 'WORKER'>(
     role === 'SUPERVISOR' ? 'SUPERVISOR' : role === 'WORKER' ? 'WORKER' : 'MANAGER',
   );
-  const [scope, setScope] = useState(targetUser?.scope || 'Organization-wide');
-  const [allowedModules, setAllowedModules] = useState<string[]>([]);
-  const [defaultLanding, setDefaultLanding] = useState('overview');
-  const [density, setDensity] = useState<ViewDensity>('comfortable');
-  const [showKpiCards, setShowKpiCards] = useState(true);
-  const [showAlertBanner, setShowAlertBanner] = useState(true);
-  const [customWelcomeNote, setCustomWelcomeNote] = useState('');
+  const [scope, setScope] = useState(targetUser.scope || 'Organization-wide');
+  const [allowedModules, setAllowedModules] = useState<string[]>(initialModules);
+  const [defaultLanding, setDefaultLanding] = useState(
+    normalizedLanding && initialModules.includes(normalizedLanding)
+      ? normalizedLanding
+      : initialModules[0],
+  );
+  const [density, setDensity] = useState<ViewDensity>(cfg?.density || 'comfortable');
+  const [showKpiCards, setShowKpiCards] = useState(cfg?.showKpiCards ?? true);
+  const [showAlertBanner, setShowAlertBanner] = useState(cfg?.showAlertBanner ?? true);
+  const [customWelcomeNote, setCustomWelcomeNote] = useState(cfg?.customWelcomeNote || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen || !targetUser) return;
-    const cfg = targetUser.viewConfig;
-    const defaults = moduleOptions.map((m) => m.key);
-    const normalizedIncoming = cfg?.allowedModules?.length
-      ? Array.from(new Set(cfg.allowedModules.map((k) => (k === 'warehouses' ? 'sites' : k))))
-      : defaults;
-    const nextModules = normalizedIncoming;
-    const normalizedLanding = cfg?.defaultLanding === 'warehouses' ? 'sites' : cfg?.defaultLanding;
-    setSelectedRole(
-      targetUser.role === 'SUPERVISOR'
-        ? 'SUPERVISOR'
-        : targetUser.role === 'WORKER'
-          ? 'WORKER'
-          : 'MANAGER',
-    );
-    setScope(targetUser.scope || 'Organization-wide');
-    setAllowedModules(nextModules);
-    setDefaultLanding(
-      normalizedLanding && nextModules.includes(normalizedLanding)
-        ? normalizedLanding
-        : nextModules[0],
-    );
-    setDensity(cfg?.density || 'comfortable');
-    setShowKpiCards(cfg?.showKpiCards ?? true);
-    setShowAlertBanner(cfg?.showAlertBanner ?? true);
-    setCustomWelcomeNote(cfg?.customWelcomeNote || '');
-    setError(null);
-  }, [isOpen, targetUser]);
-
-  if (!isOpen || !targetUser) return null;
 
   const toggleModule = (key: string) => {
     if (!canEditModules) return;
     setAllowedModules((prev) => {
       if (prev.includes(key)) {
-        if (prev.length <= 1) return prev; // Always keep at least 1 module
+        if (prev.length <= 1) return prev;
         const next = prev.filter((k) => k !== key);
         if (defaultLanding === key) {
           setDefaultLanding(next[0]);
@@ -219,7 +117,7 @@ export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+      className="m1-tw-scope fixed inset-0 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 z-50"
       onClick={onClose}
     >
       <div
@@ -237,8 +135,8 @@ export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
               </h3>
               <p className="text-xs text-slate-500">
                 {mode === 'self'
-                  ? 'Personal preferences saved to your database profile across devices.'
-                  : 'Configure modules, role, landing page, and dashboard widgets stored in Supabase.'}
+                  ? 'Personal preferences saved to your workspace profile across devices.'
+                  : 'Configure modules, role, landing page, and dashboard widgets.'}
               </p>
             </div>
           </div>
@@ -307,7 +205,7 @@ export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
                     type="text"
                     value={scope}
                     onChange={(e) => setScope(e.target.value)}
-                    placeholder="e.g. Organization-wide or Colombo Warehouse"
+                    placeholder="e.g. Organization-wide or Colombo Site"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5542f6]/20 focus:border-[#5542f6]"
                   />
                 </div>
@@ -464,11 +362,31 @@ export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
               disabled={saving}
               className="px-5 py-2.5 text-xs font-semibold bg-[#5542f6] hover:bg-[#4834e0] text-white rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'Saving to Database...' : 'Save Customized View'}
+              {saving ? 'Saving...' : 'Save Customized View'}
             </button>
           </div>
         </form>
       </div>
     </div>
+  );
+};
+
+export const ViewConfigModal: React.FC<ViewConfigModalProps> = ({
+  isOpen,
+  targetUser,
+  mode,
+  onClose,
+  onSave,
+}) => {
+  if (!isOpen || !targetUser) return null;
+
+  return (
+    <ViewConfigModalForm
+      key={`${targetUser.id}-${mode}-${JSON.stringify(targetUser.viewConfig)}`}
+      targetUser={targetUser}
+      mode={mode}
+      onClose={onClose}
+      onSave={onSave}
+    />
   );
 };

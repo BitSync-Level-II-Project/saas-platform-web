@@ -26,7 +26,7 @@ export const AlertsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Account Alerts</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Live identity, access control, and member activation alerts from Supabase.
+          Identity, access control, and member activation alerts.
         </p>
       </div>
 

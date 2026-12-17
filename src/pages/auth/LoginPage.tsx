@@ -19,11 +19,6 @@ export const LoginPage: React.FC = () => {
   const [isEditable, setIsEditable] = useState(false);
 
   useEffect(() => {
-    setWorkspaceCode('');
-    setEmail('');
-    setPassword('');
-    setError(null);
-
     // Unblock editing after initial browser autofill evaluation
     const timer = setTimeout(() => {
       setIsEditable(true);

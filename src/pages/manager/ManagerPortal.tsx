@@ -142,30 +142,25 @@ function ManagerShell() {
   const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
   const [auditSearch, setAuditSearch] = useState("");
 
-  // Reset cached state when switching accounts
+  // Clear React Query cache when account changes (state resets via ManagerShell key)
   useEffect(() => {
     queryClient.clear();
-    setSelectedSite(null);
-    setTaskId(null);
-    setPage(initialLanding);
   }, [userId]);
 
-  // Keep active page synchronized with backend-authorized modules
-  useEffect(() => {
-    const corePages: Page[] = [
-      "overview",
-      "supervisors",
-      "sites",
-      "templates",
-      "tasks",
-      "collected",
-      "alerts",
-      "audit",
-    ];
-    if (corePages.includes(page) && !allowedModules.includes(page)) {
-      setPage(initialLanding);
-    }
-  }, [allowedModules, initialLanding, page]);
+  const corePages: Page[] = [
+    "overview",
+    "supervisors",
+    "sites",
+    "templates",
+    "tasks",
+    "collected",
+    "alerts",
+    "audit",
+  ];
+  const activePage: Page =
+    corePages.includes(page) && !allowedModules.includes(page)
+      ? initialLanding
+      : page;
 
   // -------------------------------------------------------------
   // Collected Data Module (Live User-Scoped PostgreSQL API)
@@ -178,14 +173,14 @@ function ManagerShell() {
   }>({ key: "", items: [], error: null });
 
   const recordsRequestKey =
-    page === "collected" ? `collected:${userId}:${recordsRefresh}` : "";
+    activePage === "collected" ? `collected:${userId}:${recordsRefresh}` : "";
   const isLoadingRecords =
-    page === "collected" && recordsResult.key !== recordsRequestKey;
+    activePage === "collected" && recordsResult.key !== recordsRequestKey;
   const records = isLoadingRecords ? [] : recordsResult.items;
   const recordsError = isLoadingRecords ? null : recordsResult.error;
 
   useEffect(() => {
-    if (page !== "collected") return;
+    if (activePage !== "collected") return;
     const controller = new AbortController();
     const requestKey = `collected:${userId}:${recordsRefresh}`;
 
@@ -209,33 +204,67 @@ function ManagerShell() {
       });
 
     return () => controller.abort();
-  }, [page, userId, recordsRefresh]);
+  }, [activePage, userId, recordsRefresh]);
 
   // -------------------------------------------------------------
   // Site Management State (Live User-Scoped PostgreSQL API)
   // -------------------------------------------------------------
-  const [sites, setSites] = useState<Site[]>([]);
-  const [isLoadingSites, setIsLoadingSites] = useState(true);
-  const [siteError, setSiteError] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [overviewSites, setOverviewSites] = useState<Site[]>([]);
 
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
   const [siteSearchTerm, setSiteSearchTerm] = useState("");
   const [siteStatusFilter, setSiteStatusFilter] = useState<string>("All");
   const [sitePage, setSitePage] = useState(1);
   const [siteLimit] = useState(10);
-  const [siteTotal, setSiteTotal] = useState(0);
-  const [siteTotalPages, setSiteTotalPages] = useState(1);
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [siteToDelete, setSiteToDelete] = useState<Site | null>(null);
   const [isDeletingSite, setIsDeletingSite] = useState(false);
   const [deleteSiteError, setDeleteSiteError] = useState<string | null>(null);
 
+  const [sitesResult, setSitesResult] = useState<{
+    key: string;
+    items: Site[];
+    total: number;
+    totalPages: number;
+    error: string | null;
+  }>({ key: "", items: [], total: 0, totalPages: 1, error: null });
+
+  const sitesRequestKey = `${userId}:${refreshTrigger}:${siteSearchTerm}:${siteStatusFilter}:${sitePage}:${siteLimit}`;
+  const isLoadingSites = sitesResult.key !== sitesRequestKey;
+  const sites = sitesResult.items;
+  const siteTotal = sitesResult.total;
+  const siteTotalPages = sitesResult.totalPages;
+  const siteError = sitesResult.error;
+
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1);
 
+  // Unfiltered sites list for Operations Overview (independent of Sites tab search/filter)
   useEffect(() => {
     let isCancelled = false;
-    setIsLoadingSites(true);
+
+    siteService
+      .getSites("", "All", 1, 100)
+      .then((data) => {
+        if (!isCancelled) {
+          setOverviewSites(data.items);
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setOverviewSites([]);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [userId, refreshTrigger]);
+
+  // Filtered & paginated sites list for the Sites tab
+  useEffect(() => {
+    let isCancelled = false;
+    const requestKey = sitesRequestKey;
 
     siteService
       .getSites(siteSearchTerm, siteStatusFilter, sitePage, siteLimit)
@@ -245,11 +274,13 @@ function ManagerShell() {
             setSitePage(data.totalPages);
             return;
           }
-          setSites(data.items);
-          setSiteTotal(data.total);
-          setSiteTotalPages(data.totalPages);
-          setSiteError(null);
-          setIsLoadingSites(false);
+          setSitesResult({
+            key: requestKey,
+            items: data.items,
+            total: data.total,
+            totalPages: data.totalPages,
+            error: null,
+          });
         }
       })
       .catch((err: unknown) => {
@@ -258,18 +289,20 @@ function ManagerShell() {
             err instanceof Error
               ? err.message
               : "Failed to connect to backend API";
-          setSiteError(msg);
-          setSites([]);
-          setSiteTotal(0);
-          setSiteTotalPages(1);
-          setIsLoadingSites(false);
+          setSitesResult({
+            key: requestKey,
+            items: [],
+            total: 0,
+            totalPages: 1,
+            error: msg,
+          });
         }
       });
 
     return () => {
       isCancelled = true;
     };
-  }, [userId, refreshTrigger, siteSearchTerm, siteStatusFilter, sitePage, siteLimit]);
+  }, [sitesRequestKey, siteSearchTerm, siteStatusFilter, sitePage, siteLimit]);
 
   const handleAddSite = async (data: {
     name: string;
@@ -318,14 +351,27 @@ function ManagerShell() {
   const tasksStorageKey = `sitetrace_tasks_${userId}`;
   const submissionsStorageKey = `sitetrace_submissions_${userId}`;
 
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [tasks, setTasks] = useState<Task[]>(() => {
+    try {
+      const raw = localStorage.getItem(tasksStorageKey);
+      return raw ? (JSON.parse(raw) as Task[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [submissions, setSubmissions] = useState<Submission[]>(() => {
+    try {
+      const raw = localStorage.getItem(submissionsStorageKey);
+      return raw ? (JSON.parse(raw) as Submission[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [reviewHistory, setReviewHistory] = useState<Record<string, ReviewEvent[]>>({});
 
-  // Load user-scoped tasks from Supabase API + user-namespaced local storage (zero shared dummy data)
+  // Load user-scoped tasks from backend API + user-namespaced local storage
   useEffect(() => {
     let cancelled = false;
-    // Remove legacy global dummy keys if present
     localStorage.removeItem("app_tasks");
     localStorage.removeItem("app_submissions");
     localStorage.removeItem("app_supervisors");
@@ -338,18 +384,6 @@ function ManagerShell() {
         return [];
       }
     })();
-
-    const savedLocalSubs: Submission[] = (() => {
-      try {
-        const raw = localStorage.getItem(submissionsStorageKey);
-        return raw ? (JSON.parse(raw) as Submission[]) : [];
-      } catch {
-        return [];
-      }
-    })();
-
-    setTasks(savedLocalTasks);
-    setSubmissions(savedLocalSubs);
 
     taskService
       .listTasks({ page: 1, limit: 50 })
@@ -383,7 +417,7 @@ function ManagerShell() {
     return () => {
       cancelled = true;
     };
-  }, [userId, tasksStorageKey, submissionsStorageKey]);
+  }, [userId, tasksStorageKey]);
 
   const persistUserTasks = (next: Task[]) => {
     setTasks(next);
@@ -395,7 +429,7 @@ function ManagerShell() {
     localStorage.setItem(submissionsStorageKey, JSON.stringify(next));
   };
 
-  // Real Supervisors synced from Supabase `users` table (strictly scoped to THIS manager!)
+  // Real Supervisors synced from backend `users` table (strictly scoped to THIS manager)
   const supervisors: Supervisor[] = dbSupervisors.map((u) => ({
     id: u.id,
     name: u.name,
@@ -485,11 +519,11 @@ function ManagerShell() {
   const goTasks = () => setPage("tasks");
 
   const isM4Page =
-    page === "overview" ||
-    page === "supervisors" ||
-    page === "tasks" ||
-    page === "create" ||
-    page === "details";
+    activePage === "overview" ||
+    activePage === "supervisors" ||
+    activePage === "tasks" ||
+    activePage === "create" ||
+    activePage === "details";
 
   const handleSignOut = () => {
     queryClient.clear();
@@ -554,9 +588,9 @@ function ManagerShell() {
               const Icon = item.icon;
               const isActive =
                 item.label === "Alerts"
-                  ? page === "alerts" || page === "notifications"
-                  : page === target ||
-                    (item.label === "Tasks" && (page === "create" || page === "details"));
+                  ? activePage === "alerts" || activePage === "notifications"
+                  : activePage === target ||
+                    (item.label === "Tasks" && (activePage === "create" || activePage === "details"));
 
               return (
                 <button
@@ -671,12 +705,12 @@ function ManagerShell() {
 
           <main className="content" style={isCompact ? { padding: "18px 20px" } : undefined}>
             {/* TAB 1: TEMPLATES (Live User-Scoped PostgreSQL API) */}
-            {page === "templates" && (
+            {activePage === "templates" && (
               <TemplatesModule key={userId} onEditingChange={setIsTemplateEditing} />
             )}
 
             {/* TAB 2: COLLECTED DATA (Live User-Scoped PostgreSQL Submissions API) */}
-            {page === "collected" && (
+            {activePage === "collected" && (
               <CollectedDataPage
                 records={records}
                 loading={isLoadingRecords}
@@ -686,7 +720,7 @@ function ManagerShell() {
             )}
 
             {/* TAB 3: SITES MODULE (Live User-Scoped PostgreSQL API) */}
-            {page === "sites" && (
+            {activePage === "sites" && (
               <>
                 {selectedSite ? (
                   <SiteDetail
@@ -793,9 +827,9 @@ function ManagerShell() {
             {/* TAB 4: OVERVIEW, SUPERVISORS & TASKS (Strictly User-Scoped) */}
             {isM4Page && (
               <div className="m4">
-                {page === "overview" && (
+                {activePage === "overview" && (
                   <OverviewPage
-                    sites={sites}
+                    sites={overviewSites}
                     supervisorsCount={supervisors.length}
                     tasksCount={tasks.length}
                     openAlertsCount={openUserAlerts.length}
@@ -809,14 +843,14 @@ function ManagerShell() {
                     }}
                   />
                 )}
-                {page === "supervisors" && (
+                {activePage === "supervisors" && (
                   <SupervisorsPage
                     supervisors={supervisors}
                     onRegister={registerSupervisor}
                     onSendActivation={sendActivation}
                   />
                 )}
-                {page === "tasks" && (
+                {activePage === "tasks" && (
                   <TaskManagementPage
                     tasks={tasks}
                     submissions={submissions}
@@ -828,14 +862,14 @@ function ManagerShell() {
                     onReview={reviewSubmission}
                   />
                 )}
-                {page === "create" && (
+                {activePage === "create" && (
                   <CreateTaskPage
                     supervisors={activeSupervisorNames}
                     onBack={goTasks}
                     onCreate={createTask}
                   />
                 )}
-                {page === "details" && current && (
+                {activePage === "details" && current && (
                   <TaskDetailsPage
                     task={current}
                     supervisors={activeSupervisorNames}
@@ -847,12 +881,12 @@ function ManagerShell() {
               </div>
             )}
 
-            {/* TAB 5: ALERTS & NOTIFICATIONS (Live Per-User Supabase Data) */}
-            {(page === "alerts" || page === "notifications") && (
-              <div className="max-w-5xl mx-auto space-y-6">
+            {/* TAB 5: ALERTS & NOTIFICATIONS (Per-User Activity & Alerts) */}
+            {(activePage === "alerts" || activePage === "notifications") && (
+              <div className="m1-tw-scope max-w-5xl mx-auto space-y-6">
                 <div>
                   <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                    {page === "notifications" ? "My Notifications" : "My Alerts"}
+                    {activePage === "notifications" ? "My Notifications" : "My Alerts"}
                   </h1>
                   <p className="text-sm text-slate-500 mt-1">
                     Showing only alerts and notifications belonging to {user?.name}.
@@ -927,14 +961,14 @@ function ManagerShell() {
               </div>
             )}
 
-            {/* TAB 6: AUDIT LOG (Live Per-User Supabase Activity Trail) */}
-            {page === "audit" && (
-              <div className="max-w-5xl mx-auto space-y-6">
+            {/* TAB 6: AUDIT LOG (Per-User Activity Trail) */}
+            {activePage === "audit" && (
+              <div className="m1-tw-scope max-w-5xl mx-auto space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h1 className="text-2xl font-bold text-slate-900 tracking-tight">My Audit Log</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                      Personal audit history synced from Supabase for {user?.name} and your team.
+                      Audit history for {user?.name} and your team.
                     </p>
                   </div>
                   <input
@@ -994,7 +1028,7 @@ function ManagerShell() {
       {/* Sign Out Confirmation Modal */}
       {isSignOutModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in"
+          className="m1-tw-scope fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in"
           onClick={() => setIsSignOutModalOpen(false)}
         >
           <div
@@ -1072,9 +1106,10 @@ function ManagerShell() {
 }
 
 export const ManagerPortal = () => {
+  const { user } = useAuth();
   return (
     <QueryClientProvider client={queryClient}>
-      <ManagerShell />
+      <ManagerShell key={user?.id ?? "anonymous"} />
     </QueryClientProvider>
   );
 };
