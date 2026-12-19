@@ -21,9 +21,9 @@ const ASSIGN_TARGETS = [
   },
   {
     value: 'stationed',
-    label: 'Stationed phone — Station 01 (Pin: HX79KR)',
+    label: 'Stationed phone — Receiving 01 (Pin: HX79KR)',
     assigneeType: 'STATIONED_PHONE' as const,
-    assigneeId: 'demo-station-01',
+    assigneeId: 'receiving-01',
   },
 ];
 
