@@ -1,9 +1,8 @@
+import { getApiBaseUrl, getSessionToken } from '../../../services/apiBaseUrl'
 import { ApiError } from '../lib/errors'
 
-/** Mock mode is ON unless VITE_USE_MOCK=false. Set it to false once the backend exists. */
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
-
-const BASE: string = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1'
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+const BASE = getApiBaseUrl()
 
 /** Builds ?a=1&b=2, skipping empty values. */
 export function qs(params: object): string {
@@ -15,7 +14,7 @@ export function qs(params: object): string {
 
 /** Used only when USE_MOCK is false. */
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = localStorage.getItem('token')
+  const token = getSessionToken()
   const res = await fetch(BASE + path, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },

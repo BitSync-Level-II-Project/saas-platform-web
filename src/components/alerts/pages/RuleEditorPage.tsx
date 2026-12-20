@@ -37,13 +37,13 @@ const BLANK: FormState = {
 const fromRule = (r: AutomationRule): FormState => ({
   name: r.name, description: r.description ?? '', siteId: r.siteId ?? '', locationId: r.locationId ?? '',
   templateId: r.templateId ?? '', fieldKey: r.fieldKey, operator: r.operator,
-  thresholdValue: r.thresholdValue === undefined ? '' : String(r.thresholdValue),
-  thresholdMax: r.thresholdMax === undefined ? '' : String(r.thresholdMax),
+  thresholdValue: typeof r.thresholdValue !== 'number' ? '' : String(r.thresholdValue),
+  thresholdMax: typeof r.thresholdMax !== 'number' ? '' : String(r.thresholdMax),
   severity: r.severity, notify: r.notify ?? (r.severity === 'HIGH' || r.severity === 'CRITICAL' ? 'SUPERVISOR_MANAGER' : 'SUPERVISOR'),
   cooldownMinutes: String(r.cooldownMinutes), enabled: r.enabled,
 })
 
-const num = (s: string): number | undefined => (s.trim() === '' || Number.isNaN(Number(s)) ? undefined : Number(s))
+const num = (s: string): number | undefined => (s.trim() === '' || !Number.isFinite(Number(s)) ? undefined : Number(s))
 
 function validate(f: FormState): Partial<Record<keyof FormState, string>> {
   const e: Partial<Record<keyof FormState, string>> = {}

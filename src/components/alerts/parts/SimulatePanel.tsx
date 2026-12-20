@@ -12,7 +12,7 @@ import { showToast } from './toast'
 export function SimulatePanel({ onOpenAlert }: { onOpenAlert: (id: string) => void }) {
   const { ref } = useLookups()
   const ingest = useIngestEvent()
-  const [deviceId, setDeviceId] = useState('d-phone01')
+  const [deviceId, setDeviceId] = useState('')
   const [temperature, setTemperature] = useState('72')
   const [soundDb, setSoundDb] = useState('')
   const [battery, setBattery] = useState('')
@@ -20,7 +20,7 @@ export function SimulatePanel({ onOpenAlert }: { onOpenAlert: (id: string) => vo
 
   const send = (overrides?: { temperature?: string }) => {
     const device = ref?.devices.find((d) => d.id === deviceId)
-    if (!device) return
+
     const values: Record<string, string> = {
       temperature: overrides?.temperature ?? temperature, soundDb, battery, minutesSinceContact: minutes,
     }
@@ -33,8 +33,8 @@ export function SimulatePanel({ onOpenAlert }: { onOpenAlert: (id: string) => vo
 
     ingest.mutate(
       {
-        clientEventId: uuid(), sourceType: 'STATIONED_TELEMETRY', deviceId: device.id, siteId: device.siteId,
-        locationId: device.locationId, payload, occurredAt: new Date().toISOString(),
+        clientEventId: uuid(), sourceType: 'STATIONED_TELEMETRY', deviceId: device?.id, siteId: device?.siteId,
+        locationId: device?.locationId, payload, occurredAt: new Date().toISOString(),
       },
       {
         onSuccess: (r) => {
@@ -54,13 +54,14 @@ export function SimulatePanel({ onOpenAlert }: { onOpenAlert: (id: string) => vo
     <details className="card al-sim">
       <summary>Simulate a device reading</summary>
       <p className="al-hint">
-        Sends one event through the rule engine. Try 85 °C for a critical alert. The temperature rule has a 1 minute
-        cooldown, so a second hot reading from the same device right away will not raise another alert.
+        Sends a test event to the current workspace and can create real alerts.
+        Without a device, only rules without a site, location or template restriction can match.
       </p>
       <div className="al-sim-grid">
         <Field label="Device">
           {(p) => (
             <select {...p} className="input" value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
+              <option value="">Unscoped test reading</option>
               {ref?.devices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           )}

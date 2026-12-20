@@ -1,26 +1,15 @@
-# Alerts, Rules, Audit log and Notifications
+# Operational alerts in the manager portal
 
-Built to the same pattern as the other screens: `App.tsx` owns the current view, the pages
-receive callbacks, and styling uses the shared classes in `App.css` (the alert-specific ones
-start with `al-` and sit in one block at the end of that file).
+Use the API branch `feature/alerts-audit-integration` and the team login. Start the API on port 3000 and run `npm ci` and `npm run dev` in the web repository. The local Vite proxy forwards requests to the API. Leave `VITE_USE_MOCK` unset or set it to `false`. Only an explicit `true` selects sample alerts data.
 
-## Run
+1. Sign in as a manager with alerts and audit visibility. Open **Workers** and search the permitted accounts by name or email. This directory is read-only.
+2. Open **Alerts & rules** and select **Rules**. The separate **Alerts** menu contains the team's account activity.
+3. In an isolated test workspace, save a template with a numeric field keyed `temperature`. Create a rule for that field, any template and all sites. Choose GT, 80, high severity and supervisor plus manager notifications.
+4. Reload, reopen the rule, change the threshold to 82 and save. In development, open the Alerts tab and send an unscoped test reading of 85. This creates real records in the selected workspace.
+5. Acknowledge, escalate with a reason and resolve with a note. Check the operational inbox and mark it read.
+6. Delete the rule with a reason. Verify the rule leaves the live list and the operational audit retains its history.
 
-    npm install lucide-react @tanstack/react-query
-    npm run dev
-
-The site opens on **Alerts**. Everything runs on built-in sample data, so no backend is needed.
-Sample data resets when you refresh the page.
-
-## Try the flow
-
-1. Alerts tab: open "Simulate a device reading" and press "Send hot reading (85 °C)".
-2. A critical alert appears, the bell shows a dot and a banner appears at the top. Open the alert:
-   Acknowledge, Escalate (reason needed), Resolve (note needed).
-3. Rules tab: Create alert rule, pause or activate, edit (History tab shows every change), delete (reason needed).
-4. Audit log (manager and admin): filter, click a row, read the Event details.
-5. The bell: "View all notifications" opens the Notifications page.
-6. To see another role add `?role=supervisor` or `?role=admin` to the address (default is Manager).
+Worker account changes, task assignment and device implementation are outside this feature branch's changes.
 
 ## Folders
 
@@ -33,13 +22,3 @@ Sample data resets when you refresh the page.
     api/hooks.ts        data hooks (@tanstack/react-query)
     parts/              badges, table, dialogs, form field, toast, bell, banner, simulate panel
     pages/              Alerts, RulesTab, RuleEditor, AlertDetails, AuditLog, Notifications
-
-## Connecting to the real backend later
-
-Set `VITE_USE_MOCK=false` and `VITE_API_URL`. Each function in `api/alertsApi.ts` already has the
-real request next to the sample one. Point `getReference()` at the sites, devices and templates
-endpoints of the other modules, and replace `session.ts` with the real login.
-
-## Not built yet
-
-Notification preferences and the Events log, Operations monitor and Device health screens.

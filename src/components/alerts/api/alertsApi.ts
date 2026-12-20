@@ -29,7 +29,10 @@ export const createRule = (input: RuleInput): Promise<AutomationRule> =>
   USE_MOCK ? mockCall(() => mock.createRule(input)) : request('POST', '/automation-rules', input)
 
 export const updateRule = (id: string, input: RuleInput): Promise<AutomationRule> =>
-  USE_MOCK ? mockCall(() => mock.updateRule(id, input)) : request('PATCH', `/automation-rules/${id}`, input)
+  USE_MOCK ? mockCall(() => mock.updateRule(id, input)) : request('PATCH', `/automation-rules/${id}`, {
+    ...input, description: input.description ?? '', siteId: input.siteId ?? null,
+    templateId: input.templateId ?? null, locationId: input.locationId ?? null,
+  })
 
 export const setRuleEnabled = (id: string, enabled: boolean): Promise<AutomationRule> =>
   USE_MOCK ? mockCall(() => mock.setRuleEnabled(id, enabled)) : request('PATCH', `/automation-rules/${id}/enabled`, { enabled })

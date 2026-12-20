@@ -1,5 +1,5 @@
-// Stand-in for the logged-in user until the real login is merged.
-// Replace the body of useSessionUser/getSessionUser with the team's auth hook; nothing else depends on it.
+import { useAuth } from '../../context/AuthContext'
+import { USE_MOCK } from './api/client'
 import { useSyncExternalStore } from 'react'
 import { db } from './mock/db'
 import type { User } from './types'
@@ -21,4 +21,10 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l)
 }
 
-export const useSessionUser = (): User => useSyncExternalStore(subscribe, getSessionUser)
+export function useSessionUser(): User {
+  const { user } = useAuth()
+  const preview = useSyncExternalStore(subscribe, getSessionUser)
+  if (USE_MOCK) return preview
+  if (!user) throw new Error('Sign in to view operations')
+  return { id:user.id, name:user.name, role:user.role === 'COMPANY_ADMIN' ? 'ADMIN' : user.role }
+}

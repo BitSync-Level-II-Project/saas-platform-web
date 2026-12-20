@@ -78,7 +78,7 @@ function AlertList({ nav, state }: { nav: Nav; state: 'open' | 'resolved' }) {
 
   return (
     <>
-      {state === 'open' && <SimulatePanel onOpenAlert={nav.openAlert} />}
+      {import.meta.env.DEV && state === 'open' && <SimulatePanel onOpenAlert={nav.openAlert} />}
 
       <div className="toolbar">
         <input

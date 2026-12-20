@@ -1,3 +1,5 @@
+import { Operations } from '../../components/alerts/Operations';
+import { WorkerDirectory } from '../../components/WorkerDirectory';
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -53,6 +55,8 @@ import type { ReviewEvent } from "../../components/reviewContext";
 
 type Page =
   | "overview"
+  | "operations"
+  | "workers"
   | "supervisors"
   | "sites"
   | "templates"
@@ -66,17 +70,21 @@ type Page =
 
 const menuItems = [
   { label: "Overview", icon: House },
+  { label: "Workers", icon: UsersRound },
   { label: "Supervisors", icon: UsersRound },
   { label: "Sites", icon: Building2 },
   { label: "Templates", icon: FileText },
   { label: "Tasks", icon: ClipboardList },
   { label: "Collected data", icon: ChartNoAxesColumn },
+  { label: "Alerts & rules", icon: Bell },
   { label: "Alerts", icon: Bell },
   { label: "Audit log", icon: History },
 ];
 
 const PAGE_OF: Record<string, Page> = {
   Overview: "overview",
+  Workers: "workers",
+  "Alerts & rules": "operations",
   Supervisors: "supervisors",
   Sites: "sites",
   Templates: "templates",
@@ -125,6 +133,8 @@ function ManagerShell() {
     : Object.values(PAGE_OF);
   const allowedModules = Array.from(new Set(rawAllowed.map(normalizeModuleKey)));
 
+  const showWorkers = user?.role === 'MANAGER';
+  const showOperations = !!user && user.role !== 'WORKER' && allowedModules.includes('alerts');
   const normalizedDefault = user?.viewConfig?.defaultLanding
     ? normalizeModuleKey(user.viewConfig.defaultLanding)
     : undefined;
@@ -581,7 +591,8 @@ function ManagerShell() {
           <nav className="sidebar-nav" aria-label="Operations navigation">
             {menuItems.map((item) => {
               const target = PAGE_OF[item.label];
-              if (target && !allowedModules.includes(target)) {
+              if (target === 'workers' ? !showWorkers :
+                  target === 'operations' ? !showOperations : !allowedModules.includes(target)) {
                 return null;
               }
 
@@ -881,6 +892,8 @@ function ManagerShell() {
               </div>
             )}
 
+            {activePage === 'operations' && showOperations && <Operations auditAllowed={allowedModules.includes('audit')}/>}
+            {activePage === 'workers' && showWorkers && <WorkerDirectory/>}
             {/* TAB 5: ALERTS & NOTIFICATIONS (Per-User Activity & Alerts) */}
             {(activePage === "alerts" || activePage === "notifications") && (
               <div className="m1-tw-scope max-w-5xl mx-auto space-y-6">
