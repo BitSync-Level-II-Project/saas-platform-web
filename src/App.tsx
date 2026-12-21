@@ -36,11 +36,12 @@ import { SupervisorsPage } from "./components/SupervisorsPage";
 import { TaskManagementPage } from "./components/TaskManagementPage";
 import { CreateTaskPage } from "./components/CreateTaskPage";
 import { TaskDetailsPage } from "./components/TaskDetailsPage";
-import { initialTasks } from "./components/taskTypes";
+import { taskService } from "./services/taskService";
+import type { ApiTask } from "./services/taskService";
 import type { NewTask, Task, TaskStatus } from "./components/taskTypes";
-import { initialSupervisors } from "./components/supervisorTypes";
 import type { NewSupervisor, Supervisor } from "./components/supervisorTypes";
-import { initialSubmissions } from "./components/submissionTypes";
+import { listTaskSubmissions } from "./services/taskSubmissionsService";
+import type { ApiTaskSubmission } from "./services/taskSubmissionsService";
 import type { Submission } from "./components/submissionTypes";
 import { ReviewContext } from "./components/reviewContext";
 import type { ReviewEvent } from "./components/reviewContext";
@@ -98,6 +99,51 @@ const PAGE_OF: Record<string, Page> = {
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
+
+// Convert a submission from the API into the shape the Submissions tab uses.
+function toSubmission(s: ApiTaskSubmission): Submission {
+  return {
+    id: s.id,
+    taskCode: s.taskId,
+    taskTitle: s.templateName,
+    submittedBy: s.submittedBy,
+    site: s.site,
+    source: s.source.toLowerCase() === "worker" ? "Worker" : "Stationed phone",
+    submittedAt: new Date(s.submittedAt).toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    status:
+      s.reviewStatus === "approved"
+        ? "Approved"
+        : s.reviewStatus === "rejected"
+          ? "Rejected"
+          : "Pending",
+    exception: false,
+    data: s.answers.map((a) => ({ label: a.label, value: a.value })),
+    reviewNote: s.reviewNote ?? "",
+  };
+}
+
+// Convert a task from the API into the shape the Task pages use.
+function toTask(t: ApiTask): Task {
+  return {
+    id: t.id,
+    code: t.code,
+    title: t.title,
+    site: t.site,
+    location: t.location,
+    template: t.templateName,
+    supervisor: t.supervisorId,
+    dueDate: t.dueDate.slice(0, 10),
+    instructions: t.instructions,
+    status: t.status,
+    assigneeType: t.assigneeType,
+    assignee: t.assigneeId,
+  };
+}
 
 function Shell() {
   const [page, setPage] = useState<Page>("sites");
@@ -267,26 +313,89 @@ function Shell() {
   // -------------------------------------------------------------
   // Task Module (Module 4) State & Handlers
   // -------------------------------------------------------------
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [supervisors, setSupervisors] = useState<Supervisor[]>(initialSupervisors);
-  const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
-  const [history, setHistory] = useState<Record<string, ReviewEvent[]>>(() =>
-    Object.fromEntries(
-      initialSubmissions
-        .filter((s) => s.status !== "Pending")
-        .map((s) => [
-          s.id,
-          [
-            {
-              at: s.submittedAt,
-              by: "Dinesh",
-              action: s.status as "Approved" | "Rejected",
-              note: s.reviewNote,
-            },
-          ],
-        ]),
-    ),
-  );
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasksError, setTasksError] = useState<string | null>(null);
+
+  // Load the real tasks from the API whenever a Task/Supervisor page opens.
+  const needsTasks =
+    page === "tasks" || page === "supervisors" || page === "create" || page === "details";
+  useEffect(() => {
+    if (!needsTasks) return;
+    let cancelled = false;
+    taskService
+      .listTasks({ limit: 50 })
+      .then((data) => {
+        if (!cancelled) {
+          setTasks(data.items.map(toTask));
+          setTasksError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setTasksError(
+            err instanceof Error
+              ? err.message
+              : "Cannot connect to the API. Check that the backend is running.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsTasks]);
+
+  // Supervisors = the names already saved on tasks, plus any registered here.
+  const [registered, setRegistered] = useState<Supervisor[]>([]);
+  const fromTasks = new Map<string, Supervisor>();
+  for (const t of tasks) {
+    const name = t.supervisor.trim();
+    if (!name || name === "Unassigned" || fromTasks.has(name)) continue;
+    fromTasks.set(name, {
+      id: `task-${name}`,
+      name,
+      email: "",
+      site: t.site,
+      status: "Active",
+      activationSent: true,
+    });
+  }
+  const supervisors: Supervisor[] = [
+    ...fromTasks.values(),
+    ...registered.filter((r) => !fromTasks.has(r.name)),
+  ];
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [submissionsError, setSubmissionsError] = useState<string | null>(null);
+
+  // Load the real submissions when the Tasks page opens.
+  const onTasksPage = page === "tasks";
+  useEffect(() => {
+    if (!onTasksPage) return;
+    let cancelled = false;
+    listTaskSubmissions()
+      .then((items) => {
+        if (!cancelled) {
+          setSubmissions(items.map(toSubmission));
+          setSubmissionsError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setSubmissionsError(
+            err instanceof Error ? err.message : "Could not load submissions.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onTasksPage]);
+
+  // Show the task title when the task is loaded, otherwise the template name.
+  const submissionsView = submissions.map((s) => ({
+    ...s,
+    taskTitle: tasks.find((t) => t.code === s.taskCode)?.title ?? s.taskTitle,
+  }));
+  const [history, setHistory] = useState<Record<string, ReviewEvent[]>>({});
 
   const goTasks = () => setPage("tasks");
   const activeSupervisorNames = supervisors
@@ -321,13 +430,13 @@ function Shell() {
   };
 
   const registerSupervisor = (data: NewSupervisor) =>
-    setSupervisors((prev) => [
+    setRegistered((prev) => [
       ...prev,
       { ...data, id: crypto.randomUUID(), status: "Pending", activationSent: false },
     ]);
 
   const sendActivation = (id: string) =>
-    setSupervisors((prev) =>
+    setRegistered((prev) =>
       prev.map((s) => (s.id === id ? { ...s, activationSent: true } : s)),
     );
 
@@ -656,6 +765,16 @@ function Shell() {
             {/* TAB 4: TASK MANAGEMENT & SUPERVISORS (Module 4) */}
             {isM4Page && (
               <div className="m4">
+                {tasksError && (page === "tasks" || page === "supervisors") && (
+                  <div className="notice">
+                    Could not load tasks: {tasksError}. Check that the backend is running (npm run start:dev).
+                  </div>
+                )}
+                {submissionsError && page === "tasks" && (
+                  <div className="notice">
+                    Could not load submissions: {submissionsError}
+                  </div>
+                )}
                 {page === "overview" && <OverviewPage />}
                 {page === "supervisors" && (
                   <SupervisorsPage
@@ -667,7 +786,7 @@ function Shell() {
                 {page === "tasks" && (
                   <TaskManagementPage
                     tasks={tasks}
-                    submissions={submissions}
+                    submissions={submissionsView}
                     onCreate={() => setPage("create")}
                     onOpen={(id) => {
                       setTaskId(id);

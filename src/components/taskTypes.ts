@@ -1,4 +1,4 @@
-export type TaskStatus = 'Assigned' | 'In progress' | 'Complete';
+export type TaskStatus = 'Assigned' | 'In progress' | 'In review' | 'Complete';
 export type AssigneeType = 'Worker' | 'Stationed phone';
 
 export interface Task {
@@ -18,11 +18,10 @@ export interface Task {
 
 export type NewTask = Omit<Task, 'id' | 'code' | 'status' | 'assigneeType' | 'assignee'>;
 
-export const STATUSES: TaskStatus[] = ['Assigned', 'In progress', 'Complete'];
+export const STATUSES: TaskStatus[] = ['Assigned', 'In progress', 'In review', 'Complete'];
 export const SITES = ['Colombo', 'Gampaha'];
 export const LOCATIONS = ['Loading bay', 'Ground floor', 'Storage aisle'];
 export const TEMPLATES = ['Equipment inspection', 'Storage check', 'Safety walk', 'Temperature monitoring'];
-export const SUPERVISORS = ['Tharushi Perera', 'Malith Senanayake'];
 
 const isoFromToday = (offsetDays: number) => {
   const d = new Date();
@@ -41,28 +40,3 @@ export const formatDue = (iso: string) => {
 
 export const statusClass = (s: TaskStatus) =>
   `pill status-${s.toLowerCase().replace(' ', '-')}`;
-
-
-export const initialTasks: Task[] = [
-  {
-    id: '1', code: 'TSK-1042', title: 'Morning equipment check',
-    site: 'Colombo', location: 'Loading bay', template: 'Equipment inspection',
-    supervisor: 'Tharushi Perera', dueDate: isoFromToday(0),
-    instructions: 'Read display and attach a clear photo.', status: 'In progress',
-    assigneeType: 'Worker', assignee: 'Kavindu Perera',
-  },
-  {
-    id: '2', code: 'TSK-1041', title: 'Loading bay inspection',
-    site: 'Colombo', location: 'Loading bay', template: 'Safety walk',
-    supervisor: 'Tharushi Perera', dueDate: isoFromToday(0),
-    instructions: 'Check bay doors and floor markings.', status: 'Assigned',
-    assigneeType: null, assignee: null,
-  },
-  {
-    id: '3', code: 'TSK-1038', title: 'Intake inventory check',
-    site: 'Gampaha', location: 'Ground floor', template: 'Storage check',
-    supervisor: 'Malith Senanayake', dueDate: isoFromToday(-1),
-    instructions: 'Count pallets in bays A to C.', status: 'Complete',
-    assigneeType: 'Worker', assignee: 'Amali Wijesinghe',
-  },
-];
