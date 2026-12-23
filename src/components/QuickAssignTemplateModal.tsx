@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { TIMED_STATION } from './stationPhotoPreset';
+import { isTimedStationTemplate } from './stationPhotoPreset';
 import { X } from 'lucide-react';
 import type { ApiPublishedTemplate } from '../services/templatesApi';
 import { siteService } from '../services/siteService';
@@ -37,7 +37,10 @@ export function QuickAssignTemplateModal({
   onClose,
   onAssigned,
 }: QuickAssignTemplateModalProps) {
-  const isTimed = template.details.name === TIMED_STATION;
+  const isTimed = isTimedStationTemplate(
+    template.fields,
+    template.details.name,
+  );
   const [title, setTitle] = useState(template.details.name);
   const [selectedTargetValue, setSelectedTargetValue] = useState(
     isTimed ? 'stationed' : ASSIGN_TARGETS[0].value,
