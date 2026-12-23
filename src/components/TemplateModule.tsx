@@ -22,6 +22,7 @@ import { CreateTemplatePage } from "./CreateTemplatePage";
 import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { QuickAssignTemplateModal } from "./QuickAssignTemplateModal";
 import { TemplatePreviewModal } from "./TemplatePreviewModal";
+import { stationDraft, TIMED_STATION, checkStationFields } from "./stationPhotoPreset";
 import { TemplateTable } from "./TemplateTable";
 
 type Props = {
@@ -191,6 +192,9 @@ export function TemplatesModule({ onEditingChange }: Props) {
     mode: "draft" | "publish",
   ): Promise<void> {
     try {
+      if (details.name.trim() === TIMED_STATION || initialDraft?.details.name === TIMED_STATION) {
+        checkStationFields(details.name.trim(), fields);
+      }
       if (!session.current) {
         session.current = await createTemplateDraft(details);
       }
@@ -284,6 +288,18 @@ export function TemplatesModule({ onEditingChange }: Props) {
           <option value="published">Published</option>
           <option value="draft">Draft</option>
         </select>
+
+        <button
+          className="tm-button"
+          type="button"
+          disabled={opening}
+          onClick={() => {
+            startEditing(null);
+            setInitialDraft(stationDraft());
+          }}
+        >
+          Station · 5 photos
+        </button>
 
         <button
           className="create-button"

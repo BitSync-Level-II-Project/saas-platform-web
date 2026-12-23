@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TIMED_STATION } from './stationPhotoPreset';
 import { X } from 'lucide-react';
 import type { ApiPublishedTemplate } from '../services/templatesApi';
 import { siteService } from '../services/siteService';
@@ -21,7 +22,7 @@ const ASSIGN_TARGETS = [
   },
   {
     value: 'stationed',
-    label: 'Stationed phone — Receiving 01 (Pin: HX79KR)',
+    label: 'Stationed phone — Receiving 01',
     assigneeType: 'STATIONED_PHONE' as const,
     assigneeId: 'receiving-01',
   },
@@ -36,9 +37,10 @@ export function QuickAssignTemplateModal({
   onClose,
   onAssigned,
 }: QuickAssignTemplateModalProps) {
+  const isTimed = template.details.name === TIMED_STATION;
   const [title, setTitle] = useState(template.details.name);
   const [selectedTargetValue, setSelectedTargetValue] = useState(
-    ASSIGN_TARGETS[0].value,
+    isTimed ? 'stationed' : ASSIGN_TARGETS[0].value,
   );
   const [dueDate, setDueDate] = useState(todayIso);
   const [instructions, setInstructions] = useState('');
@@ -330,7 +332,7 @@ export function QuickAssignTemplateModal({
               className="form-select"
               value={selectedTargetValue}
               onChange={(e) => setSelectedTargetValue(e.target.value)}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isTimed}
               required
             >
               {ASSIGN_TARGETS.map((target) => (
