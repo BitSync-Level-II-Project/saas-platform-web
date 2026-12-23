@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  isTimedStationPhotoField,
+  isValidIntervalSeconds,
+} from "./stationPhotoPreset";
 import type { TemplateField } from "./templateTypes";
 
 import "./TemplatePreviewModal.css";
@@ -78,7 +82,16 @@ function PreviewControl({ field }: { field: TemplateField }) {
       return <input {...commonProps} type="datetime-local" />;
 
     case "photo":
-      return <input {...commonProps} type="file" accept="image/*" />;
+      return isTimedStationPhotoField(field) ? (
+        <>
+          <input {...commonProps} type="file" accept="image/*" />
+          <small id={`help-${field.id}`}>
+            Captured automatically on the stationed phone ({field.intervalSeconds ?? 5}s interval).
+          </small>
+        </>
+      ) : (
+        <input {...commonProps} type="file" accept="image/*" />
+      );
 
     case "barcode":
       return (
@@ -148,7 +161,9 @@ export function TemplatePreviewModal({
         field.max != null &&
         field.min > field.max) ||
       (field.type === "dropdown" &&
-        !(field.options ?? []).some((option) => option.trim().length > 0)),
+        !(field.options ?? []).some((option) => option.trim().length > 0)) ||
+      (isTimedStationPhotoField(field) &&
+        !isValidIntervalSeconds(field.intervalSeconds)),
   );
 
   return (

@@ -1,3 +1,4 @@
+import { isTimedStationPhotoField } from "./stationPhotoPreset";
 import type { TemplateField } from "./templateTypes";
 
 import "./FormCanvas.css";
@@ -65,7 +66,11 @@ function FieldPreview({ field }: { field: TemplateField }) {
       return <span className="form-canvas__preview">Select date and time</span>;
 
     case "photo":
-      return (
+      return isTimedStationPhotoField(field) ? (
+        <span className="form-canvas__preview form-canvas__preview--capture">
+          Station auto-capture · {field.intervalSeconds}s interval
+        </span>
+      ) : (
         <span className="form-canvas__preview form-canvas__preview--capture">
           + Add photo
         </span>

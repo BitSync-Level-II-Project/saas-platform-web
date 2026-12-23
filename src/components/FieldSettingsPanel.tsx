@@ -1,16 +1,27 @@
+import {
+  isTimedStationPhotoField,
+  isValidIntervalSeconds,
+  MAX_TIMED_INTERVAL_SECONDS,
+  MIN_TIMED_INTERVAL_SECONDS,
+} from "./stationPhotoPreset";
 import type { FieldSettingsUpdate, TemplateField } from "./templateTypes";
 
 import "./FieldSettingsPanel.css";
 
 type FieldSettingsPanelProps = {
   field: TemplateField | undefined;
-
+  hasTimedFields: boolean;
+  timedPhotoCount: number;
   onUpdateField: (fieldId: string, updates: FieldSettingsUpdate) => void;
+  onApplyIntervalToAll: (intervalSeconds: number) => void;
 };
 
 export function FieldSettingsPanel({
   field,
+  hasTimedFields,
+  timedPhotoCount,
   onUpdateField,
+  onApplyIntervalToAll,
 }: FieldSettingsPanelProps) {
   if (!field) {
     return (
@@ -56,13 +67,21 @@ export function FieldSettingsPanel({
           <span className="field-settings__required-title">Required field</span>
 
           <span className="field-settings__required-help">
-            A response is required for this field.
+            {isTimedStationPhotoField(field)
+              ? "Timed station photos are always required."
+              : hasTimedFields && field.type === "date-time"
+                ? "Automatically records the UTC capture time."
+                : "A response is required for this field."}
           </span>
         </span>
 
         <input
           type="checkbox"
           checked={field.required}
+          disabled={
+            isTimedStationPhotoField(field) ||
+            (hasTimedFields && field.type === "date-time")
+          }
           onChange={(event) =>
             onUpdateField(field.id, {
               required: event.currentTarget.checked,
@@ -70,6 +89,55 @@ export function FieldSettingsPanel({
           }
         />
       </label>
+
+      {isTimedStationPhotoField(field) && (
+        <div className="field-settings__control">
+          <label htmlFor="timed-photo-interval">
+            Seconds between photos
+          </label>
+
+          <input
+            id="timed-photo-interval"
+            type="number"
+            min={MIN_TIMED_INTERVAL_SECONDS}
+            max={MAX_TIMED_INTERVAL_SECONDS}
+            step={1}
+            value={
+              field.intervalSeconds && field.intervalSeconds > 0
+                ? field.intervalSeconds
+                : ""
+            }
+            placeholder="5"
+            aria-describedby="timed-photo-interval-help"
+            onChange={(event) => {
+              const raw = event.currentTarget.valueAsNumber;
+              onUpdateField(field.id, {
+                intervalSeconds: Number.isFinite(raw) ? Math.trunc(raw) : 0,
+              });
+            }}
+          />
+
+          <p id="timed-photo-interval-help">
+            Wait time in seconds ({MIN_TIMED_INTERVAL_SECONDS}–{MAX_TIMED_INTERVAL_SECONDS}) for this photo capture.
+          </p>
+
+          {!isValidIntervalSeconds(field.intervalSeconds) && (
+            <p className="field-settings__error" role="alert">
+              Enter a whole number between {MIN_TIMED_INTERVAL_SECONDS} and {MAX_TIMED_INTERVAL_SECONDS} seconds.
+            </p>
+          )}
+
+          {timedPhotoCount > 1 && isValidIntervalSeconds(field.intervalSeconds) && (
+            <button
+              type="button"
+              className="tm-button"
+              onClick={() => onApplyIntervalToAll(field.intervalSeconds!)}
+            >
+              Apply {field.intervalSeconds}s to all timed photos
+            </button>
+          )}
+        </div>
+      )}
       {field.type === "dropdown" && (
         <div className="field-settings__control">
           <label htmlFor="dropdown-options">Dropdown options</label>

@@ -19,10 +19,16 @@ const fieldOptions: FieldOption[] = [
 
 type FieldToolboxProps = {
   onAddField: (type: FieldType, label: string) => void
+  onAddTimedPhoto: () => void
+  hasTimedFields: boolean
+  hasStandardFields: boolean
 }
 
 export function FieldToolbox({
   onAddField,
+  onAddTimedPhoto,
+  hasTimedFields,
+  hasStandardFields,
 }: FieldToolboxProps) {
   return (
     <section
@@ -39,6 +45,7 @@ export function FieldToolbox({
             key={option.type}
             type="button"
             className="template-builder__field-option"
+            disabled={hasTimedFields}
             onClick={() =>
               onAddField(option.type, option.label)
             }
@@ -47,7 +54,28 @@ export function FieldToolbox({
             <span aria-hidden="true">+</span>
           </button>
         ))}
+
+        <button
+          type="button"
+          className="template-builder__field-option"
+          disabled={hasStandardFields}
+          onClick={onAddTimedPhoto}
+        >
+          <span>Station Photo + Time</span>
+          <span aria-hidden="true">+</span>
+        </button>
       </div>
+
+      {hasTimedFields && (
+        <p className="template-builder__toolbox-note">
+          Timed station templates only allow Station Photo + Time fields.
+        </p>
+      )}
+      {!hasTimedFields && hasStandardFields && (
+        <p className="template-builder__toolbox-note">
+          Clear manual fields to build a timed station template.
+        </p>
+      )}
     </section>
   )
 }
