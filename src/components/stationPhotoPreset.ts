@@ -1,36 +1,97 @@
-import type { SavedTemplateDraft, TemplateField } from "./templateTypes";
+import type { TemplateField } from "./templateTypes";
 
-export const TIMED_STATION = "STATION_PHOTO_5X5";
+export const DEFAULT_TIMED_INTERVAL_SECONDS = 5;
+export const MIN_TIMED_INTERVAL_SECONDS = 1;
+export const MAX_TIMED_INTERVAL_SECONDS = 3600;
 
-export function stationDraft(): SavedTemplateDraft {
-  const fields: TemplateField[] = [];
-  for (let i = 1; i <= 5; i++) {
-    fields.push(
-      { id: "photo_" + i, type: "photo", label: "Photo " + i, required: true },
-      { id: "captured_" + i, type: "date-time", label: "Captured " + i + " (UTC)", required: true },
-    );
+export function isTimedStationPhotoField(field: TemplateField): boolean {
+  return field.type === "photo" && field.intervalSeconds != null;
+}
+
+export function isTimedStationTemplate(
+  fields: readonly TemplateField[],
+  name?: string,
+): boolean {
+  return fields.some(isTimedStationPhotoField) || name === "STATION_PHOTO_5X5";
+}
+
+export function isValidIntervalSeconds(value: number | null | undefined): boolean {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= MIN_TIMED_INTERVAL_SECONDS &&
+    value <= MAX_TIMED_INTERVAL_SECONDS
+  );
+}
+
+export function createTimedPhotoPair(fields: readonly TemplateField[]): {
+  photoField: TemplateField;
+  timeField: TemplateField;
+} {
+  const existingIds = new Set(fields.map((field) => field.id));
+  const timedPhotos = fields.filter(isTimedStationPhotoField);
+  const lastInterval = timedPhotos[timedPhotos.length - 1]?.intervalSeconds;
+  const intervalSeconds = isValidIntervalSeconds(lastInterval)
+    ? lastInterval!
+    : DEFAULT_TIMED_INTERVAL_SECONDS;
+
+  let index = timedPhotos.length + 1;
+  while (existingIds.has(`photo_${index}`) || existingIds.has(`captured_${index}`)) {
+    index += 1;
   }
-  // No API write until the author clicks Save or Publish.
+
   return {
-    id: "new-station-preset",
-    schemaVersion: 1,
-    status: "draft",
-    savedAt: new Date().toISOString(),
-    details: {
-      name: TIMED_STATION,
-      industry: "facility-operations",
-      process: "",
-      site: "",
-      description: "Five automatic photos, five seconds apart. One inspection for supervisor review.",
+    photoField: {
+      id: `photo_${index}`,
+      type: "photo",
+      label: `Photo ${index}`,
+      required: true,
+      intervalSeconds,
     },
-    fields,
+    timeField: {
+      id: `captured_${index}`,
+      type: "date-time",
+      label: `Captured ${index} (UTC)`,
+      required: true,
+    },
   };
 }
 
-export function checkStationFields(name: string, fields: TemplateField[]) {
-  const expected = stationDraft().fields;
-  if (name !== TIMED_STATION || fields.length !== expected.length ||
-      fields.some((f, i) => !f.required || f.type !== expected[i].type || f.id !== expected[i].id)) {
-    throw new Error("Keep the station name and five required photo and time pairs in their original order.");
+export function validateTimedStationFields(
+  fields: readonly TemplateField[],
+): string[] {
+  const timedPhotos = fields.filter(isTimedStationPhotoField);
+  if (timedPhotos.length === 0) {
+    return [];
   }
+
+  const errors: string[] = [];
+  const dateTimes = fields.filter((field) => field.type === "date-time");
+
+  if (timedPhotos.length + dateTimes.length !== fields.length) {
+    errors.push(
+      "Timed station templates can only contain Station Photo + Time and Date / Time fields.",
+    );
+  }
+
+  if (fields.some((field) => !field.required)) {
+    errors.push("All fields in a timed station template must be required.");
+  }
+
+  if (timedPhotos.length !== dateTimes.length) {
+    errors.push(
+      "Each timed station photo must have a matching Date / Time field.",
+    );
+  }
+
+  timedPhotos.forEach((field, index) => {
+    if (!isValidIntervalSeconds(field.intervalSeconds)) {
+      const name = field.label.trim() || `Timed Photo ${index + 1}`;
+      errors.push(
+        `${name}: Enter a whole number of seconds between ${MIN_TIMED_INTERVAL_SECONDS} and ${MAX_TIMED_INTERVAL_SECONDS}.`,
+      );
+    }
+  });
+
+  return errors;
 }

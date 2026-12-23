@@ -2,6 +2,7 @@ import type {
   TemplateDetails,
   TemplateField,
 } from './templateTypes'
+import { validateTimedStationFields } from './stationPhotoPreset'
 
 export function validateTemplate(
   details: TemplateDetails,
@@ -79,6 +80,8 @@ export function validateTemplate(
       }
     }
   })
+
+  errors.push(...validateTimedStationFields(fields))
 
   return errors
 }

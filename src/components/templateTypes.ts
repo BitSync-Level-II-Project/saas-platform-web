@@ -17,6 +17,7 @@ export type TemplateField = {
   options?: string[]
   min?: number | null
   max?: number | null
+  intervalSeconds?: number | null
 }
 
 export type FieldSettingsUpdate = {
@@ -25,6 +26,7 @@ export type FieldSettingsUpdate = {
   options?: string[]
   min?: number | null
   max?: number | null
+  intervalSeconds?: number | null
 }
 
 export type TemplateDetails = {
