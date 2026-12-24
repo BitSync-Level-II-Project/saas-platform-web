@@ -43,6 +43,13 @@ export interface CreateTaskInput {
   instructions?: string;
 }
 
+export interface UpdateTaskInput {
+  title?: string;
+  supervisorId?: string;
+  dueDate?: string;
+  instructions?: string;
+}
+
 export interface AssignTaskInput {
   assigneeType: ApiAssigneeType;
   assigneeId: string;
@@ -64,59 +71,96 @@ function getErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+async function send<T>(path: string, init: RequestInit, fallback: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, init);
+  } catch {
+    throw new Error('Cannot connect to the API. Check that the backend is running.');
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, `${fallback} (HTTP ${response.status})`));
+  }
+  return payload as T;
+}
+
+function jsonInit(method: string, body?: unknown): RequestInit {
+  return {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+}
+
+async function listTasksPage(query?: {
+  search?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}): Promise<PaginatedTasksResponse> {
+  const params = new URLSearchParams();
+  if (query?.search?.trim()) params.append('search', query.search.trim());
+  if (query?.status && query.status !== 'All') params.append('status', query.status);
+  params.append('page', String(query?.page ?? 1));
+  params.append('limit', String(query?.limit ?? 20));
+  return send<PaginatedTasksResponse>(
+    `/tasks?${params.toString()}`,
+    {},
+    'Failed to load tasks',
+  );
+}
+
 export const taskService = {
-  listTasks: async (query?: {
+  listTasks: (query?: {
     search?: string;
     status?: string;
     page?: number;
     limit?: number;
-  }): Promise<PaginatedTasksResponse> => {
-    const params = new URLSearchParams();
-    if (query?.search?.trim()) params.append('search', query.search.trim());
-    if (query?.status && query.status !== 'All') params.append('status', query.status);
-    params.append('page', String(query?.page ?? 1));
-    params.append('limit', String(query?.limit ?? 20));
+  }): Promise<PaginatedTasksResponse> => listTasksPage(query),
 
-    const response = await fetch(`${API_BASE_URL}/tasks?${params.toString()}`);
-    const payload: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(
-        getErrorMessage(payload, `Failed to load tasks (HTTP ${response.status})`),
-      );
+  // Loads every page so no task is hidden (the API allows 100 per page).
+  listAllTasks: async (): Promise<ApiTask[]> => {
+    const all: ApiTask[] = [];
+    let page = 1;
+    let totalPages = 1;
+    while (page <= totalPages && page <= 100) {
+      const data = await listTasksPage({ page, limit: 100 });
+      all.push(...data.items);
+      totalPages = data.totalPages;
+      page += 1;
     }
-    return payload as PaginatedTasksResponse;
+    return all;
   },
 
-  createTask: async (input: CreateTaskInput): Promise<ApiTask> => {
-    const response = await fetch(`${API_BASE_URL}/tasks`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
-    const payload: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(
-        getErrorMessage(payload, `Failed to create task (HTTP ${response.status})`),
-      );
-    }
-    return payload as ApiTask;
-  },
+  createTask: (input: CreateTaskInput): Promise<ApiTask> =>
+    send<ApiTask>('/tasks', jsonInit('POST', input), 'Failed to create task'),
 
-  assignTask: async (taskId: string, input: AssignTaskInput): Promise<ApiTask> => {
-    const response = await fetch(
-      `${API_BASE_URL}/tasks/${encodeURIComponent(taskId)}/assignment`,
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      },
-    );
-    const payload: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(
-        getErrorMessage(payload, `Failed to assign task (HTTP ${response.status})`),
-      );
-    }
-    return payload as ApiTask;
-  },
+  updateTask: (taskId: string, input: UpdateTaskInput): Promise<ApiTask> =>
+    send<ApiTask>(
+      `/tasks/${encodeURIComponent(taskId)}`,
+      jsonInit('PATCH', input),
+      'Failed to update task',
+    ),
+
+  archiveTask: (taskId: string): Promise<unknown> =>
+    send<unknown>(
+      `/tasks/${encodeURIComponent(taskId)}`,
+      { method: 'DELETE' },
+      'Failed to archive task',
+    ),
+
+  assignTask: (taskId: string, input: AssignTaskInput): Promise<ApiTask> =>
+    send<ApiTask>(
+      `/tasks/${encodeURIComponent(taskId)}/assignment`,
+      jsonInit('PUT', input),
+      'Failed to assign task',
+    ),
+
+  unassignTask: (taskId: string): Promise<unknown> =>
+    send<unknown>(
+      `/tasks/${encodeURIComponent(taskId)}/assignment`,
+      { method: 'DELETE' },
+      'Failed to unassign task',
+    ),
 };

@@ -35,10 +35,12 @@ import { OverviewPage } from "./components/OverviewPage";
 import { SupervisorsPage } from "./components/SupervisorsPage";
 import { TaskManagementPage } from "./components/TaskManagementPage";
 import { CreateTaskPage } from "./components/CreateTaskPage";
+import type { CreateTaskFormData } from "./components/CreateTaskPage";
 import { TaskDetailsPage } from "./components/TaskDetailsPage";
 import { taskService } from "./services/taskService";
 import type { ApiTask } from "./services/taskService";
-import type { NewTask, Task, TaskStatus } from "./components/taskTypes";
+import { getPublishedTemplate } from "./services/templatesApi";
+import type { AssigneeType, Task, TaskStatus } from "./components/taskTypes";
 import type { NewSupervisor, Supervisor } from "./components/supervisorTypes";
 import { listTaskSubmissions } from "./services/taskSubmissionsService";
 import type { ApiTaskSubmission } from "./services/taskSubmissionsService";
@@ -315,6 +317,7 @@ function Shell() {
   // -------------------------------------------------------------
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksError, setTasksError] = useState<string | null>(null);
+  const [tasksReload, setTasksReload] = useState(0);
 
   // Load the real tasks from the API whenever a Task/Supervisor page opens.
   const needsTasks =
@@ -323,10 +326,10 @@ function Shell() {
     if (!needsTasks) return;
     let cancelled = false;
     taskService
-      .listTasks({ limit: 50 })
+      .listAllTasks()
       .then((data) => {
         if (!cancelled) {
-          setTasks(data.items.map(toTask));
+          setTasks(data.map(toTask));
           setTasksError(null);
         }
       })
@@ -342,7 +345,7 @@ function Shell() {
     return () => {
       cancelled = true;
     };
-  }, [needsTasks]);
+  }, [needsTasks, tasksReload]);
 
   // Supervisors = the names already saved on tasks, plus any registered here.
   const [registered, setRegistered] = useState<Supervisor[]>([]);
@@ -402,33 +405,54 @@ function Shell() {
     .filter((s) => s.status === "Active")
     .map((s) => s.name);
 
-  const createTask = (data: NewTask) => {
-    setTasks((prev) => {
-      const last = prev.reduce(
-        (max, t) => Math.max(max, Number(t.code.replace("TSK-", ""))),
-        1000,
-      );
-      const task: Task = {
-        ...data,
-        id: crypto.randomUUID(),
-        code: `TSK-${last + 1}`,
-        status: "Assigned",
-        assigneeType: null,
-        assignee: null,
-      };
-      return [task, ...prev];
+  const refreshTasks = () => setTasksReload((n) => n + 1);
+
+  const createTask = async (data: CreateTaskFormData) => {
+    const published = await getPublishedTemplate(data.templateId);
+    await taskService.createTask({
+      title: data.title,
+      site: data.site,
+      location: data.location,
+      templateVersionId: published.versionId,
+      supervisorId: data.supervisor,
+      dueDate: data.dueDate,
+      instructions: data.instructions || undefined,
     });
+    refreshTasks();
     goTasks();
   };
 
-  const updateTask = (id: string, patch: Partial<Task>) =>
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-
-  const deleteTask = (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
-    goTasks();
+  const saveTask = async (
+    id: string,
+    patch: { title?: string; supervisor?: string; dueDate?: string; instructions?: string },
+  ) => {
+    await taskService.updateTask(id, {
+      title: patch.title,
+      supervisorId: patch.supervisor,
+      dueDate: patch.dueDate,
+      instructions: patch.instructions,
+    });
+    refreshTasks();
   };
 
+  const assignTask = async (id: string, type: AssigneeType, assigneeId: string) => {
+    await taskService.assignTask(id, {
+      assigneeType: type === "Worker" ? "WORKER" : "STATIONED_PHONE",
+      assigneeId,
+    });
+    refreshTasks();
+  };
+
+  const unassignTask = async (id: string) => {
+    await taskService.unassignTask(id);
+    refreshTasks();
+  };
+
+  const archiveTask = async (id: string) => {
+    await taskService.archiveTask(id);
+    refreshTasks();
+    goTasks();
+  };
   const registerSupervisor = (data: NewSupervisor) =>
     setRegistered((prev) => [
       ...prev,
@@ -807,8 +831,10 @@ function Shell() {
                     task={current}
                     supervisors={activeSupervisorNames}
                     onBack={goTasks}
-                    onUpdate={(patch) => updateTask(current.id, patch)}
-                    onDelete={() => deleteTask(current.id)}
+                    onSave={(patch) => saveTask(current.id, patch)}
+                    onAssign={(type, assigneeId) => assignTask(current.id, type, assigneeId)}
+                    onUnassign={() => unassignTask(current.id)}
+                    onArchive={() => archiveTask(current.id)}
                   />
                 )}
               </div>
