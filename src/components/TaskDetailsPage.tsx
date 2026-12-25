@@ -1,76 +1,120 @@
 import { useState } from 'react';
 import { Smartphone, User } from 'lucide-react';
-import { STATUSES, formatDue, statusClass } from './taskTypes';
-import type { AssigneeType, Task, TaskStatus } from './taskTypes';
-import { PHONES, captureModeOf } from './assignmentData';
-import { workers } from './monitorData';
+import { formatDue, statusClass } from './taskTypes';
+import type { AssigneeType, Task } from './taskTypes';
+
+interface TaskPatch {
+  title?: string;
+  supervisor?: string;
+  dueDate?: string;
+  instructions?: string;
+}
 
 interface Props {
   task: Task;
   supervisors: string[];
   onBack: () => void;
-  onUpdate: (patch: Partial<Task>) => void;
-  onDelete: () => void;
+  onSave: (patch: TaskPatch) => Promise<void>;
+  onAssign: (type: AssigneeType, assigneeId: string) => Promise<void>;
+  onUnassign: () => Promise<void>;
+  onArchive: () => Promise<void>;
 }
+
+// Until the API can list workers and phones, the ID is typed in.
+const DEMO_WORKER_ID = 'demo-worker-kavindu';
 
 function ReadOnly({ label, value }: { label: string; value: string }) {
   return (
     <div className="field">
       <label>{label}</label>
-      <div className="readonly">{value || '—'}</div>
+      <div className="readonly">{value || '-'}</div>
     </div>
   );
 }
 
-export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete }: Props) {
-  const mode = captureModeOf(task.template);
-  const needsSensor = mode === 'Automatic sensor & audio';
-  const siteWorkers = workers.filter((w) => w.site === task.site);
-  const phone = PHONES.find((p) => p.site === task.site && p.location === task.location);
-  const phoneUsable = !!phone && phone.available;
-
+export function TaskDetailsPage({
+  task,
+  supervisors,
+  onBack,
+  onSave,
+  onAssign,
+  onUnassign,
+  onArchive,
+}: Props) {
   const [choice, setChoice] = useState<AssigneeType | null>(task.assigneeType);
-  const [workerName, setWorkerName] = useState(
-    task.assigneeType === 'Worker' && task.assignee ? task.assignee : siteWorkers[0]?.name ?? ''
+  const [workerId, setWorkerId] = useState(
+    task.assigneeType === 'Worker' && task.assignee ? task.assignee : DEMO_WORKER_ID,
   );
-    const [title, setTitle] = useState(task.title);
+  const [phoneId, setPhoneId] = useState(
+    task.assigneeType === 'Stationed phone' && task.assignee ? task.assignee : '',
+  );
+  const [title, setTitle] = useState(task.title);
   const [dueDate, setDueDate] = useState(task.dueDate);
   const [instructions, setInstructions] = useState(task.instructions);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // The API rejects assignment changes once a task is in review or complete.
+  const locked = task.status === 'In review' || task.status === 'Complete';
+
   const changed =
     title.trim() !== '' &&
     (title !== task.title || dueDate !== task.dueDate || instructions !== task.instructions);
-  const saveChanges = () => onUpdate({ title: title.trim(), dueDate, instructions });
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveChanges = () =>
+    void run(() => onSave({ title: title.trim(), dueDate, instructions }));
 
   const canSave =
-    choice === 'Worker' ? !needsSensor && !!workerName : choice === 'Stationed phone' ? phoneUsable : false;
+    !busy &&
+    !locked &&
+    (choice === 'Worker'
+      ? workerId.trim() !== ''
+      : choice === 'Stationed phone'
+        ? phoneId.trim() !== ''
+        : false);
 
   const saveAssignment = () => {
-    if (!canSave) return;
-    if (choice === 'Worker') onUpdate({ assigneeType: 'Worker', assignee: workerName });
-    else if (phone) onUpdate({ assigneeType: 'Stationed phone', assignee: phone.name });
+    if (!canSave || !choice) return;
+    const id = choice === 'Worker' ? workerId.trim() : phoneId.trim();
+    void run(() => onAssign(choice, id));
   };
 
-  const unassign = () => {
-    onUpdate({ assigneeType: null, assignee: null });
-    setChoice(null);
-  };
+  const unassign = () =>
+    void run(async () => {
+      await onUnassign();
+      setChoice(null);
+    });
 
   const handleArchive = () => {
-    if (window.confirm('Archive this task?')) onDelete();
+    if (window.confirm('Archive this task?')) void run(onArchive);
   };
 
   const assignedText = task.assignee ? `${task.assignee} (${task.assigneeType})` : 'Not assigned yet';
 
   return (
     <div className="page">
-      <button type="button" className="back-link" onClick={onBack}>← Tasks</button>
+      <button type="button" className="back-link" onClick={onBack}>&larr; Tasks</button>
       <h1 className="page-title">{task.title}</h1>
-            <p className="page-sub">
-        {task.code} · <span className={statusClass(task.status)}>{task.status}</span> · Due {formatDue(task.dueDate)}
+      <p className="page-sub">
+        {task.code} &middot; <span className={statusClass(task.status)}>{task.status}</span> &middot; Due {formatDue(task.dueDate)}
       </p>
 
+      {error && <div className="notice" role="alert">{error}</div>}
+
       <div className="card form-card">
-          <div className="field">
+        <div className="field">
           <label>Title</label>
           <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
@@ -80,9 +124,9 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
         </div>
         <div className="form-row">
           <ReadOnly label="Published template" value={task.template} />
-          <ReadOnly label="Capture mode" value={mode} />
+          <ReadOnly label="Status" value={task.status} />
         </div>
-                <div className="form-row">
+        <div className="form-row">
           <div className="field">
             <label>Due date</label>
             <input className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
@@ -94,8 +138,8 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
           <textarea className="input" rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
         </div>
         <div className="form-actions">
-          <button type="button" className="primary-btn" disabled={!changed} onClick={saveChanges}>
-            Save changes
+          <button type="button" className="primary-btn" disabled={!changed || busy} onClick={saveChanges}>
+            {busy ? 'Saving...' : 'Save changes'}
           </button>
         </div>
 
@@ -105,19 +149,10 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
             <select
               className="input"
               value={task.supervisor}
-              onChange={(e) => onUpdate({ supervisor: e.target.value })}
+              disabled={busy}
+              onChange={(e) => void run(() => onSave({ supervisor: e.target.value }))}
             >
               {[...new Set([task.supervisor, ...supervisors])].map((s) => <option key={s}>{s}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label>Status</label>
-            <select
-              className="input"
-              value={task.status}
-              onChange={(e) => onUpdate({ status: e.target.value as TaskStatus })}
-            >
-              {STATUSES.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
         </div>
@@ -125,78 +160,59 @@ export function TaskDetailsPage({ task, supervisors, onBack, onUpdate, onDelete 
 
       <h2 className="section-title">Who will complete this task?</h2>
       <p className="section-sub">
-        {needsSensor
-          ? 'This template requires automatic sensing at its registered location.'
-          : 'Choose a worker, or the stationed phone at this location.'}
+        {locked
+          ? 'Assignment cannot be changed while the task is in review or complete.'
+          : 'Choose a worker or a stationed phone and enter its ID.'}
       </p>
 
       <div className="choice-grid">
         <div
-          className={`choice-card ${choice === 'Worker' ? 'selected' : ''} ${needsSensor ? 'disabled' : ''}`}
-          onClick={() => !needsSensor && setChoice('Worker')}
+          className={`choice-card ${choice === 'Worker' ? 'selected' : ''} ${locked ? 'disabled' : ''}`}
+          onClick={() => !locked && setChoice('Worker')}
         >
           <div className="choice-head">
             <User size={24} />
             <h3>Worker</h3>
           </div>
-          {needsSensor ? (
-            <>
-              <p><strong>Not compatible with this template.</strong></p>
-              <p className="muted">A fixed phone captures the configured sensor and audio data.</p>
-            </>
-          ) : siteWorkers.length === 0 ? (
-            <p className="muted">No workers are registered at this site.</p>
-          ) : (
-            <>
-              <p className="muted">Workers at {task.site} site</p>
-              <select
-                className="input"
-                value={workerName}
-                onChange={(e) => { setWorkerName(e.target.value); setChoice('Worker'); }}
-              >
-                {siteWorkers.map((w) => (
-                  <option key={w.id} value={w.name}>{w.name} · {w.status}</option>
-                ))}
-              </select>
-            </>
-          )}
+          <p className="muted">Worker ID (mobile app user)</p>
+          <input
+            className="input"
+            value={workerId}
+            disabled={locked}
+            onChange={(e) => { setWorkerId(e.target.value); setChoice('Worker'); }}
+          />
         </div>
 
         <div
-          className={`choice-card ${choice === 'Stationed phone' ? 'selected' : ''} ${phoneUsable ? '' : 'disabled'}`}
-          onClick={() => phoneUsable && setChoice('Stationed phone')}
+          className={`choice-card ${choice === 'Stationed phone' ? 'selected' : ''} ${locked ? 'disabled' : ''}`}
+          onClick={() => !locked && setChoice('Stationed phone')}
         >
           <div className="choice-head">
             <Smartphone size={24} />
             <h3>Stationed phone</h3>
-            {phone && (
-              <span className={`pill ${phone.available ? 'sup-active' : 'sup-pending'}`}>
-                {phone.available ? 'Available' : 'Busy'}
-              </span>
-            )}
           </div>
-          {phone ? (
-            <>
-              <p>{phone.sensors}.</p>
-              <p className="muted">Paired phone at {phone.site} / {phone.location}</p>
-            </>
-          ) : (
-            <p className="muted">No stationed phone is paired at {task.site} / {task.location}.</p>
-          )}
+          <p className="muted">Device ID of the phone at {task.site} / {task.location}</p>
+          <input
+            className="input"
+            placeholder="e.g. phone-colombo-01"
+            value={phoneId}
+            disabled={locked}
+            onChange={(e) => { setPhoneId(e.target.value); setChoice('Stationed phone'); }}
+          />
         </div>
       </div>
 
       <div className="form-actions">
         {task.assigneeType && (
-          <button type="button" className="secondary-btn" onClick={unassign}>Unassign</button>
+          <button type="button" className="secondary-btn" disabled={busy || locked} onClick={unassign}>Unassign</button>
         )}
         <button type="button" className="primary-btn" disabled={!canSave} onClick={saveAssignment}>
-          Save assignment
+          {busy ? 'Saving...' : 'Save assignment'}
         </button>
       </div>
 
       <div className="form-actions detail-footer">
-        <button type="button" className="danger-btn" onClick={handleArchive}>Archive task</button>
+        <button type="button" className="danger-btn" disabled={busy} onClick={handleArchive}>Archive task</button>
         <button type="button" className="secondary-btn" onClick={onBack}>Done</button>
       </div>
     </div>
