@@ -1,4 +1,7 @@
-import { isTimedStationPhotoField } from "./stationPhotoPreset";
+import {
+  canMoveTemplateField,
+  isTimedStationPhotoField,
+} from "./stationPhotoPreset";
 import type { TemplateField } from "./templateTypes";
 
 import "./FormCanvas.css";
@@ -154,7 +157,7 @@ export function FormCanvas({
                 <div className="form-canvas__actions">
                   <button
                     type="button"
-                    disabled={index === 0}
+                    disabled={!canMoveTemplateField(fields, index, "up")}
                     aria-label={`Move ${field.label || "field"} up`}
                     onClick={() => onMoveField(field.id, "up")}
                   >
@@ -163,7 +166,7 @@ export function FormCanvas({
 
                   <button
                     type="button"
-                    disabled={index === fields.length - 1}
+                    disabled={!canMoveTemplateField(fields, index, "down")}
                     aria-label={`Move ${field.label || "field"} down`}
                     onClick={() => onMoveField(field.id, "down")}
                   >

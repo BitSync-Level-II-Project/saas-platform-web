@@ -4,7 +4,9 @@ import { FieldToolbox } from "./FieldToolbox";
 import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import {
   createTimedPhotoPair,
+  deleteTemplateField,
   isTimedStationPhotoField,
+  moveTemplateField,
 } from "./stationPhotoPreset";
 import { validateTemplate } from "./validateTemplate";
 import { siteService } from "../services/siteService";
@@ -164,57 +166,22 @@ export function CreateTemplatePage({
 
   function deleteField(fieldId: string) {
     setFields((currentFields) => {
-      const index = currentFields.findIndex((field) => field.id === fieldId);
-      if (index === -1) return currentFields;
-
-      const target = currentFields[index];
-      const next = currentFields[index + 1];
-      const removeIds = new Set([fieldId]);
-
-      if (
-        isTimedStationPhotoField(target) &&
-        next &&
-        next.type === "date-time"
-      ) {
-        removeIds.add(next.id);
-      }
-
-      setSelectedFieldId((currentId) =>
-        currentId && removeIds.has(currentId) ? null : currentId,
+      const { fields: nextFields, removedIds } = deleteTemplateField(
+        currentFields,
+        fieldId,
       );
-      return currentFields.filter((field) => !removeIds.has(field.id));
+      if (removedIds.size === 0) return currentFields;
+      setSelectedFieldId((currentId) =>
+        currentId && removedIds.has(currentId) ? null : currentId,
+      );
+      return nextFields;
     });
   }
 
   function moveField(fieldId: string, direction: "up" | "down") {
-    setFields((currentFields) => {
-      const currentIndex = currentFields.findIndex(
-        (field) => field.id === fieldId,
-      );
-
-      if (currentIndex === -1) {
-        return currentFields;
-      }
-
-      const targetIndex =
-        direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-      if (targetIndex < 0 || targetIndex >= currentFields.length) {
-        return currentFields;
-      }
-
-      const reorderedFields = [...currentFields];
-
-      const [movedField] = reorderedFields.splice(currentIndex, 1);
-
-      if (!movedField) {
-        return currentFields;
-      }
-
-      reorderedFields.splice(targetIndex, 0, movedField);
-
-      return reorderedFields;
-    });
+    setFields((currentFields) =>
+      moveTemplateField(currentFields, fieldId, direction),
+    );
   }
 
   const selectedField = fields.find((field) => field.id === selectedFieldId);
