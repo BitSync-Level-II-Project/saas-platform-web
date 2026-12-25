@@ -2,6 +2,12 @@ import { useEffect, useState, useRef } from "react";
 import "./CreateTemplatePage.css";
 import { FieldToolbox } from "./FieldToolbox";
 import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
+import {
+  createTimedPhotoPair,
+  deleteTemplateField,
+  isTimedStationPhotoField,
+  moveTemplateField,
+} from "./stationPhotoPreset";
 import { validateTemplate } from "./validateTemplate";
 import { siteService } from "../services/siteService";
 import type { Site } from "../types";
@@ -127,6 +133,22 @@ export function CreateTemplatePage({
     setSelectedFieldId(newField.id);
   }
 
+  function addTimedPhoto() {
+    setFields((currentFields) => {
+      const { photoField, timeField } = createTimedPhotoPair(currentFields);
+      setSelectedFieldId(photoField.id);
+      return [...currentFields, photoField, timeField];
+    });
+  }
+
+  function applyIntervalToAllTimedPhotos(intervalSeconds: number) {
+    setFields((currentFields) =>
+      currentFields.map((field) =>
+        isTimedStationPhotoField(field) ? { ...field, intervalSeconds } : field,
+      ),
+    );
+  }
+
   function updateField(fieldId: string, updates: FieldSettingsUpdate) {
     setFields((currentFields) =>
       currentFields.map((field) => {
@@ -143,47 +165,30 @@ export function CreateTemplatePage({
   }
 
   function deleteField(fieldId: string) {
-    setFields((currentFields) =>
-      currentFields.filter((field) => field.id !== fieldId),
-    );
-
-    setSelectedFieldId((currentId) =>
-      currentId === fieldId ? null : currentId,
-    );
-  }
-
-  function moveField(fieldId: string, direction: "up" | "down") {
     setFields((currentFields) => {
-      const currentIndex = currentFields.findIndex(
-        (field) => field.id === fieldId,
+      const { fields: nextFields, removedIds } = deleteTemplateField(
+        currentFields,
+        fieldId,
       );
-
-      if (currentIndex === -1) {
-        return currentFields;
-      }
-
-      const targetIndex =
-        direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-      if (targetIndex < 0 || targetIndex >= currentFields.length) {
-        return currentFields;
-      }
-
-      const reorderedFields = [...currentFields];
-
-      const [movedField] = reorderedFields.splice(currentIndex, 1);
-
-      if (!movedField) {
-        return currentFields;
-      }
-
-      reorderedFields.splice(targetIndex, 0, movedField);
-
-      return reorderedFields;
+      if (removedIds.size === 0) return currentFields;
+      setSelectedFieldId((currentId) =>
+        currentId && removedIds.has(currentId) ? null : currentId,
+      );
+      return nextFields;
     });
   }
 
+  function moveField(fieldId: string, direction: "up" | "down") {
+    setFields((currentFields) =>
+      moveTemplateField(currentFields, fieldId, direction),
+    );
+  }
+
   const selectedField = fields.find((field) => field.id === selectedFieldId);
+  const timedPhotoCount = fields.filter(isTimedStationPhotoField).length;
+  const hasTimedFields = timedPhotoCount > 0;
+  const hasStandardFields =
+    !hasTimedFields && fields.length > 0;
 
   async function persist(mode: "draft" | "publish"): Promise<boolean> {
     if (saveLock.current) return false;
@@ -421,7 +426,12 @@ export function CreateTemplatePage({
         )}
 
         <div className="template-builder__workspace">
-          <FieldToolbox onAddField={addField} />
+          <FieldToolbox
+            onAddField={addField}
+            onAddTimedPhoto={addTimedPhoto}
+            hasTimedFields={hasTimedFields}
+            hasStandardFields={hasStandardFields}
+          />
 
           <FormCanvas
             fields={fields}
@@ -433,7 +443,10 @@ export function CreateTemplatePage({
 
           <FieldSettingsPanel
             field={selectedField}
+            hasTimedFields={hasTimedFields}
+            timedPhotoCount={timedPhotoCount}
             onUpdateField={updateField}
+            onApplyIntervalToAll={applyIntervalToAllTimedPhotos}
           />
         </div>
 

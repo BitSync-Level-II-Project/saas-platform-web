@@ -1,3 +1,7 @@
+import {
+  canMoveTemplateField,
+  isTimedStationPhotoField,
+} from "./stationPhotoPreset";
 import type { TemplateField } from "./templateTypes";
 
 import "./FormCanvas.css";
@@ -65,7 +69,11 @@ function FieldPreview({ field }: { field: TemplateField }) {
       return <span className="form-canvas__preview">Select date and time</span>;
 
     case "photo":
-      return (
+      return isTimedStationPhotoField(field) ? (
+        <span className="form-canvas__preview form-canvas__preview--capture">
+          Station auto-capture · {field.intervalSeconds}s interval
+        </span>
+      ) : (
         <span className="form-canvas__preview form-canvas__preview--capture">
           + Add photo
         </span>
@@ -149,7 +157,7 @@ export function FormCanvas({
                 <div className="form-canvas__actions">
                   <button
                     type="button"
-                    disabled={index === 0}
+                    disabled={!canMoveTemplateField(fields, index, "up")}
                     aria-label={`Move ${field.label || "field"} up`}
                     onClick={() => onMoveField(field.id, "up")}
                   >
@@ -158,7 +166,7 @@ export function FormCanvas({
 
                   <button
                     type="button"
-                    disabled={index === fields.length - 1}
+                    disabled={!canMoveTemplateField(fields, index, "down")}
                     aria-label={`Move ${field.label || "field"} down`}
                     onClick={() => onMoveField(field.id, "down")}
                   >

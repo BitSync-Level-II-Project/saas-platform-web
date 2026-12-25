@@ -24,7 +24,7 @@ export default function AddSiteModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Keyboard accessibility: Escape key closes modal (only when not submitting)
+  // Keyboard accessibility: Escape key closes modal 
   useEffect(() => {
     if (!isOpen) return;
 
