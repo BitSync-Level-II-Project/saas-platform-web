@@ -20,7 +20,7 @@ import type { CollectedRecordSummary } from "./components/collected-data/collect
 import { listSubmissions } from "./services/submissionsApi";
 import "./ModuleCompletion.css";
 
-// Deemantha's Site Module (Module 2)
+// Site Module 
 import "./SiteModule.css";
 import SiteFilters from "./components/SiteFilters";
 import SiteTable from "./components/SiteTable";
@@ -153,7 +153,7 @@ function Shell() {
   }, [page, recordsRefresh]);
 
   // -------------------------------------------------------------
-  // Deemantha's Site Management State (Live PostgreSQL API)
+  // Site Management State (Live PostgreSQL API)
   // -------------------------------------------------------------
   const [sites, setSites] = useState<Site[]>([]);
   const [isLoadingSites, setIsLoadingSites] = useState(true);
