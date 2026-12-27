@@ -1,3 +1,4 @@
+@layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -15,8 +16,7 @@
   .m1-tw-scope *::before,
   .m1-tw-scope *::after {
     box-sizing: border-box;
-    border-style: solid;
-    border-width: 0;
+    border: 0 solid;
   }
 
   .m1-tw-scope h1,
@@ -31,15 +31,14 @@
   .m1-tw-scope input,
   .m1-tw-scope select,
   .m1-tw-scope textarea {
-    font-family: inherit;
+    font: inherit;
     font-feature-settings: inherit;
     font-variation-settings: inherit;
+    letter-spacing: inherit;
     color: inherit;
-    margin: 0;
-  }
-
-  .m1-tw-scope button {
     background-color: transparent;
+    border-radius: 0;
+    margin: 0;
   }
 
   .m1-tw-scope table {
