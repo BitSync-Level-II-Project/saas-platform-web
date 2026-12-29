@@ -13,6 +13,7 @@ type TemplatePreviewModalProps = {
   fields: TemplateField[];
   onClose: () => void;
   readOnly?: boolean;
+  onDelete?: () => void;
 };
 
 function PreviewControl({ field }: { field: TemplateField }) {
@@ -135,6 +136,7 @@ export function TemplatePreviewModal({
   fields,
   onClose,
   readOnly = false,
+  onDelete,
 }: TemplatePreviewModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isTestPassed, setIsTestPassed] = useState(false);
@@ -257,6 +259,16 @@ export function TemplatePreviewModal({
         )}
 
         <div className="template-preview__footer">
+          {readOnly && onDelete && (
+            <button
+              type="button"
+              className="btn-delete"
+              style={{ marginRight: "auto" }}
+              onClick={onDelete}
+            >
+              Delete
+            </button>
+          )}
           <button
             type="button"
             className="template-preview__secondary"

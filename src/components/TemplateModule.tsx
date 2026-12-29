@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   createTemplateDraft,
+  deleteTemplate,
   getPublishedTemplate,
   getTemplate,
   listTemplates,
@@ -18,6 +19,7 @@ import type {
   TemplateDetails,
   TemplateField,
 } from "./templateTypes";
+import ConfirmDeleteModal from "./ConfirmDeleteModal";
 import { CreateTemplatePage } from "./CreateTemplatePage";
 import { normalizeTemplateDetails } from "./normalizeTemplateDetails";
 import { QuickAssignTemplateModal } from "./QuickAssignTemplateModal";
@@ -78,6 +80,12 @@ export function TemplatesModule({ onEditingChange }: Props) {
   const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<ApiPublishedTemplate | null>(null);
   const [assignTarget, setAssignTarget] = useState<ApiPublishedTemplate | null>(null);
+  const [templateToDelete, setTemplateToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const requestKey = JSON.stringify({
     search,
@@ -182,6 +190,36 @@ export function TemplatesModule({ onEditingChange }: Props) {
     } finally {
       openingRequest.current = null;
       if (!controller.signal.aborted) setOpening(false);
+    }
+  }
+
+  function requestDeleteTemplate(target: { id: string; name: string }) {
+    setDeleteError(null);
+    setActionError("");
+    setTemplateToDelete(target);
+  }
+
+  async function handleConfirmDelete() {
+    if (!templateToDelete) return;
+
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deleteTemplate(templateToDelete.id);
+      const deletedName = templateToDelete.name;
+      setTemplateToDelete(null);
+      setNotice(`Deleted template "${deletedName}".`);
+
+      if (data && data.items.length === 1 && page > 1) {
+        setPage((value) => value - 1);
+      } else {
+        setRefresh((value) => value + 1);
+      }
+    } catch (failure) {
+      setDeleteError(messageOf(failure));
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -333,7 +371,7 @@ export function TemplatesModule({ onEditingChange }: Props) {
         </div>
       ) : (
         <TemplateTable
-          busy={opening}
+          busy={opening || isDeleting}
           templates={data.items.map((template) => ({
             id: template.id,
             name: template.details.name,
@@ -347,6 +385,12 @@ export function TemplatesModule({ onEditingChange }: Props) {
           onContinue={(id) => void openTemplate(id, false)}
           onView={(id) => void openTemplate(id, true)}
           onAssign={(id) => void openQuickAssign(id)}
+          onDelete={(template) =>
+            requestDeleteTemplate({
+              id: template.id,
+              name: template.name,
+            })
+          }
         />
       )}
 
@@ -379,6 +423,14 @@ export function TemplatesModule({ onEditingChange }: Props) {
           description={preview.details.description}
           fields={preview.fields}
           readOnly
+          onDelete={() => {
+            const target = preview;
+            setPreview(null);
+            requestDeleteTemplate({
+              id: target.id,
+              name: target.details.name,
+            });
+          }}
           onClose={() => setPreview(null)}
         />
       )}
@@ -393,6 +445,24 @@ export function TemplatesModule({ onEditingChange }: Props) {
             setNotice(
               `Assigned "${task.title}" (${task.code}) at ${task.site} / ${task.location} to ${task.assigneeId ?? "assignee"}.`,
             );
+          }}
+        />
+      )}
+
+      {templateToDelete && (
+        <ConfirmDeleteModal
+          isOpen
+          title="Delete Template"
+          itemName={templateToDelete.name}
+          itemType="template"
+          isDeleting={isDeleting}
+          errorMessage={deleteError}
+          onConfirm={() => void handleConfirmDelete()}
+          onClose={() => {
+            if (!isDeleting) {
+              setTemplateToDelete(null);
+              setDeleteError(null);
+            }
           }}
         />
       )}

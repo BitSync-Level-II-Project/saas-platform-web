@@ -14,6 +14,7 @@ type TemplateTableProps = {
   onContinue: (draftId: string) => void;
   onView: (templateId: string) => void;
   onAssign?: (templateId: string) => void;
+  onDelete?: (template: Template) => void;
   busy?: boolean;
 };
 
@@ -22,6 +23,7 @@ export function TemplateTable({
   onContinue,
   onView,
   onAssign,
+  onDelete,
   busy = false,
 }: TemplateTableProps) {
   return (
@@ -86,6 +88,17 @@ export function TemplateTable({
                         onClick={() => onAssign(template.id)}
                       >
                         Assign
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        className="btn-delete"
+                        type="button"
+                        disabled={busy}
+                        title="Delete this template"
+                        onClick={() => onDelete(template)}
+                      >
+                        Delete
                       </button>
                     )}
                   </div>
