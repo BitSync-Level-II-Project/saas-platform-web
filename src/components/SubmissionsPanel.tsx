@@ -49,6 +49,9 @@ export function SubmissionsPanel({ submissions, onReview }: Props) {
 
   return (
     <>
+      <div className="notice">
+        Approve, Reject and Reassign are not saved yet. The review API is still being built.
+      </div>
       <div className="toolbar">
         <input
           className="input search"

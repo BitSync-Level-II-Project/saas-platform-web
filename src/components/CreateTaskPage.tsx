@@ -1,15 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { TEMPLATES, todayIso } from './taskTypes';
-import type { NewTask } from './taskTypes';
+import { todayIso } from './taskTypes';
 import { siteService } from '../services/siteService';
 import { locationService } from '../services/locationService';
+import { listTemplates } from '../services/templatesApi';
+import type { ApiTemplateSummary } from '../services/templatesApi';
 import type { Site, Location } from '../types';
+
+export interface CreateTaskFormData {
+  title: string;
+  site: string;
+  location: string;
+  templateId: string;
+  supervisor: string;
+  dueDate: string;
+  instructions: string;
+}
 
 interface Props {
   supervisors: string[];
   onBack: () => void;
-  onCreate: (data: NewTask) => void;
+  onCreate: (data: CreateTaskFormData) => Promise<void>;
 }
 
 export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
@@ -20,15 +31,23 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
   const [isLoadingLocations, setIsLoadingLocations] = useState(true);
   const [sitesError, setSitesError] = useState<string | null>(null);
 
+  // Published templates
+  const [templates, setTemplates] = useState<ApiTemplateSummary[]>([]);
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
   // Request ID ref to ignore responses from older site selections
   const requestIdRef = useRef(0);
 
-  const [form, setForm] = useState<NewTask>({
+  const [form, setForm] = useState<CreateTaskFormData>({
     title: '',
     site: '',
     location: '',
-    template: TEMPLATES[0],
-    supervisor: supervisors[0] ?? '',
+    templateId: '',
+    supervisor: supervisors[0] ?? 'local-demo-manager',
     dueDate: todayIso(),
     instructions: '',
   });
@@ -98,10 +117,44 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
     };
   }, []);
 
-  const set = <K extends keyof NewTask>(key: K, value: NewTask[K]) =>
+  // 2. Fetch every published template
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const all: ApiTemplateSummary[] = [];
+        let page = 1;
+        let hasMore = true;
+        while (hasMore && page <= 20) {
+          const res = await listTemplates(
+            { page, limit: 50, status: 'published' },
+            controller.signal,
+          );
+          all.push(...res.items);
+          hasMore = res.hasMore;
+          page += 1;
+        }
+        if (controller.signal.aborted) return;
+        setTemplates(all);
+        setForm((prev) => ({ ...prev, templateId: prev.templateId || all[0]?.id || '' }));
+        setTemplatesError(null);
+      } catch (err: unknown) {
+        if (controller.signal.aborted) return;
+        setTemplatesError(
+          err instanceof Error ? err.message : 'Could not load published templates.',
+        );
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingTemplates(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, []);
+
+  const set = <K extends keyof CreateTaskFormData>(key: K, value: CreateTaskFormData[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  // 2. Dynamically fetch locations when user selects a different site
+  // 3. Dynamically fetch locations when user selects a different site
   const handleSiteChange = async (siteName: string) => {
     const currentRequestId = ++requestIdRef.current;
 
@@ -154,22 +207,39 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
     form.title.trim().length > 0 &&
     form.site.trim().length > 0 &&
     form.location.trim().length > 0 &&
+    form.templateId.length > 0 &&
+    form.supervisor.trim().length > 0 &&
+    form.dueDate.length > 0 &&
     !isLoadingSites &&
-    !isLoadingLocations;
+    !isLoadingLocations &&
+    !isLoadingTemplates &&
+    !isSubmitting;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    onCreate({ ...form, title: form.title.trim() });
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      await onCreate({
+        ...form,
+        title: form.title.trim(),
+        supervisor: form.supervisor.trim(),
+        instructions: form.instructions.trim(),
+      });
+    } catch (err: unknown) {
+      setSubmitError(err instanceof Error ? err.message : 'Could not create the task.');
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="page">
-      <button type="button" className="back-link" onClick={onBack}>← Tasks</button>
+      <button type="button" className="back-link" onClick={onBack}>&larr; Tasks</button>
       <h1 className="page-title">Create task</h1>
       <p className="page-sub">Assign a clear task to a Supervisor.</p>
 
-      <form className="card form-card" onSubmit={submit}>
+      <form className="card form-card" onSubmit={(e) => void submit(e)}>
         <div className="field">
           <label>Task title</label>
           <input
@@ -192,7 +262,7 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
               required
             >
               {isLoadingSites ? (
-                <option value="" disabled>Loading sites…</option>
+                <option value="" disabled>Loading sites...</option>
               ) : sites.length > 0 ? (
                 sites.map((s) => (
                   <option key={s.id} value={s.name}>
@@ -221,7 +291,7 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
               required
             >
               {isLoadingSites || isLoadingLocations ? (
-                <option value="" disabled>Loading locations…</option>
+                <option value="" disabled>Loading locations...</option>
               ) : sites.length === 0 ? (
                 <option value="" disabled>No locations available</option>
               ) : locations.length > 0 ? (
@@ -245,15 +315,43 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
         <div className="form-row">
           <div className="field">
             <label>Published template</label>
-            <select className="input" value={form.template} onChange={(e) => set('template', e.target.value)}>
-              {TEMPLATES.map((t) => <option key={t}>{t}</option>)}
+            <select
+              className="input"
+              value={form.templateId}
+              onChange={(e) => set('templateId', e.target.value)}
+              disabled={isLoadingTemplates || templates.length === 0}
+              required
+            >
+              {isLoadingTemplates ? (
+                <option value="" disabled>Loading templates...</option>
+              ) : templates.length > 0 ? (
+                templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.details.name} (v{t.version ?? 1})
+                  </option>
+                ))
+              ) : (
+                <option value="" disabled>No published templates</option>
+              )}
             </select>
+            {!isLoadingTemplates && templates.length === 0 && (
+              <p style={{ marginTop: '4px', fontSize: '12px', color: '#b42318' }}>
+                {templatesError ?? 'Publish a template first, then create a task.'}
+              </p>
+            )}
           </div>
           <div className="field">
             <label>Supervisor</label>
-            <select className="input" value={form.supervisor} onChange={(e) => set('supervisor', e.target.value)}>
-              {supervisors.map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <input
+              className="input"
+              list="supervisor-options"
+              value={form.supervisor}
+              onChange={(e) => set('supervisor', e.target.value)}
+              required
+            />
+            <datalist id="supervisor-options">
+              {supervisors.map((s) => <option key={s} value={s} />)}
+            </datalist>
           </div>
         </div>
 
@@ -273,15 +371,17 @@ export function CreateTaskPage({ supervisors, onBack, onCreate }: Props) {
           </div>
         </div>
 
+        {submitError && <div className="notice" role="alert">{submitError}</div>}
+
         <div className="form-actions">
-          <button type="button" className="secondary-btn" onClick={onBack}>Cancel</button>
+          <button type="button" className="secondary-btn" onClick={onBack} disabled={isSubmitting}>Cancel</button>
           <button
             type="submit"
             className="primary-btn"
             disabled={!canSubmit}
-            title={!canSubmit ? 'Select a valid location and enter a task title' : undefined}
+            title={!canSubmit ? 'Fill in the title, site, location and template' : undefined}
           >
-            {isLoadingLocations ? 'Loading locations…' : 'Create task'}
+            {isSubmitting ? 'Creating...' : isLoadingLocations ? 'Loading locations...' : 'Create task'}
           </button>
         </div>
       </form>
