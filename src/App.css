@@ -274,11 +274,11 @@ body {
   font-size: 12px;
 }
 
-.template-table th:nth-child(1) { width: 30%; }
-.template-table th:nth-child(2) { width: 27%; }
+.template-table th:nth-child(1) { width: 28%; }
+.template-table th:nth-child(2) { width: 25%; }
 .template-table th:nth-child(3) { width: 9%; }
-.template-table th:nth-child(4) { width: 18%; }
-.template-table th:nth-child(5) { width: 16%; }
+.template-table th:nth-child(4) { width: 17%; }
+.template-table th:nth-child(5) { width: 21%; }
 
 .template-table th,
 .template-table td {
@@ -416,6 +416,11 @@ body {
 
 .templates-page .text-action {
   font-size: 13px;
+}
+
+.templates-page .btn-delete:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .templates-page__storage-error {

@@ -200,3 +200,12 @@ export function getPublishedTemplate(
     { signal },
   );
 }
+
+export function deleteTemplate(
+  id: string,
+): Promise<{ success: boolean; message: string }> {
+  return request<{ success: boolean; message: string }>(
+    `/templates/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}

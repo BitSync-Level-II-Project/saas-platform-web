@@ -5,7 +5,7 @@ interface ConfirmDeleteModalProps {
   isOpen: boolean;
   title: string;
   itemName: string;
-  itemType: 'site' | 'location';
+  itemType: 'site' | 'location' | 'template';
   description?: string;
   isDeleting?: boolean;
   errorMessage?: string | null;
@@ -43,7 +43,9 @@ export default function ConfirmDeleteModal({
   const defaultDescription =
     itemType === 'site'
       ? 'Deleting this site will permanently remove it along with all of its associated locations. This action cannot be undone.'
-      : 'Deleting this location will permanently remove it from this site. This action cannot be undone.';
+      : itemType === 'location'
+        ? 'Deleting this location will permanently remove it from this site. This action cannot be undone.'
+        : 'Deleting this template will permanently remove it. This action cannot be undone.';
 
   return (
     <div
